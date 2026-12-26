@@ -118,7 +118,7 @@ def create_app(root=ROOT,data_dir=None,auto_load=True,allow_local_ui=True):
         for j in optjobs.values():
             if j.get("task") and not j["task"].done():await j["task"]
         await engine.close();await reg.close()
-    app=FastAPI(title="InferenceX",version=__version__,lifespan=life)
+    app=FastAPI(title="InferenceX",version=__version__,lifespan=life,docs_url=None)
     app.add_middleware(LocalGuard)
     @app.exception_handler(ServiceError)
     async def service_error(req,exc):return JSONResponse({"error":exc.message},status_code=exc.code)
@@ -246,6 +246,12 @@ def create_app(root=ROOT,data_dir=None,auto_load=True,allow_local_ui=True):
         for key in ("queue_depth","active","throughput","p95_ms"):
             if o[key] is not None:lines.append("inferencex_"+key+" "+str(o[key]))
         return PlainTextResponse("\n".join(lines)+"\n",media_type="text/plain; version=0.0.4")
+    @app.get("/docs",response_class=HTMLResponse,include_in_schema=False)
+    async def local_api_reference():
+        path=root/"frontend"/"dist"/"api-reference.html"
+        if not path.is_file():path=root/"frontend"/"public"/"api-reference.html"
+        if not path.is_file():raise HTTPException(503,"Build the frontend to access the API reference")
+        return HTMLResponse(path.read_text(encoding="utf-8"),headers={"Content-Security-Policy":"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'","Cache-Control":"no-store"})
     # The same-origin local-only UI cookie is a convenience in a trusted single-user environment.
     dist=root/"frontend"/"dist"
     if dist.exists():

@@ -66,3 +66,12 @@ async def test_optional_families(tmp_path):
         assert all(m["leases"]==0 for m in await reg.list())
     finally:
         await e.close();await reg.close()
+
+def test_local_api_reference(tmp_path):
+    with TestClient(create_app(data_dir=tmp_path)) as c:
+        r=c.get("/docs")
+        assert r.status_code==200
+        assert "Build with" in r.text and "cdn.jsdelivr.net" not in r.text
+        assert "connect-src 'self'" in r.headers["content-security-policy"]
+        spec=c.get("/openapi.json").json()
+        assert "/v1/models/{mid}/infer" in spec["paths"] and "/docs" not in spec["paths"]
