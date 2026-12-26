@@ -1,0 +1,6 @@
+# Optional CPU image/detection/text tasks. Install matching TorchVision from the official CPU index separately.
+Pillow==13.0.0
+transformers==5.27.1
+safetensors==0.8.0
+tokenizers==0.23.3
+huggingface-hub==2.8.0

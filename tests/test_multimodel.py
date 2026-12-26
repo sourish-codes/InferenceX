@@ -87,3 +87,17 @@ def test_directml_actual_parity():
     assert gpu.session.get_providers()[0]=="DmlExecutionProvider"
     assert np.allclose(cpu.infer_batch(x),gpu.infer_batch(x),atol=1e-4,rtol=1e-4)
     gpu.close();cpu.close()
+
+
+def test_bounded_image_format_and_mode():
+    Image=pytest.importorskip("PIL.Image")
+    from inferencex.families import decode_image
+    import base64,io
+    def encoded(im,fmt,**kwargs):
+        stream=io.BytesIO();im.save(stream,format=fmt,**kwargs)
+        return base64.b64encode(stream.getvalue()).decode()
+    rgb=Image.new("RGB",(16,16),(120,130,140))
+    assert decode_image(encoded(rgb,"JPEG")).mode=="RGB"
+    with pytest.raises(ValueError):decode_image(encoded(rgb,"TIFF"))
+    with pytest.raises(ValueError):decode_image(encoded(Image.new("I;16",(16,16)),"PNG"))
+    with pytest.raises(ValueError):decode_image(encoded(rgb,"PNG",save_all=True,append_images=[Image.new("RGB",(16,16),(0,0,0))],duration=50,loop=0))

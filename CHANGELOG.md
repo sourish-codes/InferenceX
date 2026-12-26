@@ -6,3 +6,7 @@
 - Added FastAPI and protected local React/TypeScript console with real request, optimization, benchmark and resource data.
 - Added report exports, SQLite registry/history, structured logs, local role tokens and bounds.
 - Added Windows tests, Docker smoke, dependency checks and reproducible project documentation. Remote CI unverified until publication. See docs/verification.md.
+
+- Extended the approved model catalog to ResNet-18, MobileNetV3, SSDLite320, and English DistilBERT SST-2; explicit CPU and CUDA variants and verified DirectML digit GPU route.
+- Added live task-specific input handling, detection boxes, strict no-fallback GPU checks, and independently measured model smoke reports.
+- Updated the cream editorial interface, offline OpenAPI reference, reproducible model preparation with pinned DistilBERT hash checks, and private artifact exclusions.

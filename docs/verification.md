@@ -18,3 +18,11 @@
 - Official checksum-verified MobileNetV3 Small and ResNet-18 CPU classification and SSDLite320 detection smoke tests passed; see tracked JSON reports for measured example predictions.
 - Official pinned DistilBERT SST-2 artifact and vocabulary verified by SHA-256; both illustrative positive and negative sentences correctly classified in isolated engine and live HTTP API. Report: benchmarks/windows-sentiment-smoke.json. Not dataset accuracy.
 - Final full suite: 23 passed, 1 CUDA-only skip (all five approved model families exercised and strict DirectML parity). React/TypeScript Vite production build passed. Prior Docker smoke remains CPU-baseline evidence; no CUDA Docker claim.
+
+## GitHub release readiness - 27 December 2026
+
+- Current full native regression: 26 passed, 1 CUDA-only skip; all five local model families, DirectML parity, hash-safe model preparation, and single-frame/8-bit image input restrictions exercised.
+- Independent clean-source CPU rehearsal reused only the official checksum-validated MNIST dataset, trained a new model for two epochs on 16,000 samples, exported the ONNX artifacts, and passed 23 baseline tests with four optional-feature skips. FP32 held-out accuracy 94.52%, INT8 94.19% (not the historical 98.29% checkpoint).
+- Latest production frontend typecheck/build passed. Updated CPU Docker image built; read-only temporary container bound to localhost, non-root UID 10001, ready, actual sample digit 7, home and local OpenAPI documentation verified. Compose config validated; smoke container stopped.
+- Base `pip check` passed; 66 packages scanned with zero reported vulnerabilities, local Torch build skipped by the audit. npm audit reported zero. Optional overlay audit found CVE-2026-137940 in Pillow 13.0.0 (TorchVision local build skipped); see documented input restrictions and patch status in SECURITY.md. No claim of an exhaustive security audit.
+- Git history checked for model weights, runtime records and credential patterns. CI and on-demand optional model-pack workflow configured, Dependency updates configured. Remote CI and publication not performed.

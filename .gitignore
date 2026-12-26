@@ -19,3 +19,18 @@ benchmarks/*-r*.csv
 frontend/*.tsbuildinfo
 
 .venv-gpu/
+
+# Private runtime files and local archives (source releases are generated separately).
+.venv-*/
+.env.*
+!.env.example
+*.db
+*.db-*
+*.pem
+*.key
+*.safetensors
+*.pth
+*.pt
+*.onnx
+*.zip
+*.mp4

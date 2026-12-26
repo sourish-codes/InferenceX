@@ -15,6 +15,10 @@ def decode_image(value):
         with Image.open(io.BytesIO(raw),formats=["JPEG","PNG","WEBP"]) as im:
             if im.width>2048 or im.height>2048 or im.width<1 or im.height<1:
                 raise ValueError("Image dimensions outside 1..2048")
+            # Single-frame 8-bit input only: reject integer/float modes and animated images.
+            # Never evaluate ImageMath expressions on user-supplied pixels.
+            if im.mode not in {"1","L","LA","P","RGB","RGBA","CMYK","YCbCr"} or getattr(im,"n_frames",1)!=1:
+                raise ValueError("Only single-frame 8-bit images are accepted")
             return ImageOps.exif_transpose(im).convert("RGB")
     except (binascii.Error,UnidentifiedImageError,OSError,Image.DecompressionBombError) as e:
         raise ValueError("Invalid or unsupported image") from e

@@ -10,3 +10,12 @@ data
 models
 benchmarks/*.csv
 benchmarks/*-r*.json
+
+.venv-gpu
+.venv-*
+*.sqlite*
+*.log
+*.zip
+*.mp4
+.env.*
+!.env.example

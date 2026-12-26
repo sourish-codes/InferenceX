@@ -1,8 +1,23 @@
-# Optional multi-model and CUDA extension
+# Optional model families and GPU serving
 
 This extension adds typed task inputs and explicit per-version device routing through the existing bounded scheduler, model leases, request history, metrics and benchmark pipeline. The existing CPU digit/ONNX baseline remains independent.
 
-## Optional environment on Windows
+## Install the verified CPU model families (Windows)
+
+Complete the CPU baseline quick start first. From the repository root, install the pinned optional dependencies into that project's virtual environment. The matching CPU TorchVision wheel is separate from the ordinary package index.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-families.txt
+.\.venv\Scripts\python.exe -m pip install --no-deps torchvision==0.29.2+cpu --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m inferencex.prepare_families
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m inferencex.api --port 8008
+```
+
+Preparation is opt-in and downloads weights from the official sources. The DistilBERT model and vocabulary are pinned to revision `714eb0fa89d2f80546fda750413ed43d93601a13` and have fixed SHA-256 expectations. Reruns reuse checksum-matching local weights. For a single family, use `--only digit`, `--only mobile`, `--only resnet`, `--only detection`, or `--only text`. The model store and local data are excluded from Git; no other workspace is required. The optional packages and matching versions are those exercised locally; the install instructions specify a reproducible equivalent environment, not a promise that every operating system offers the same wheels.
+
+## Optional CUDA environment (not verified on the tested laptop)
 
 Use a separate virtual environment. For the verified driver capability (CUDA 13.1 reported by NVIDIA-SMI on this laptop), check the official PyTorch CUDA 13.0 wheel versions and support for the installed Python before installation.
 
@@ -27,7 +42,7 @@ Stop an existing InferenceX server on that port normally before starting the new
 | Object detection | ssdlite320 | Base64 compressed image | COCO labels, scores, normalized boxes (resized frame) |
 | English sentiment | distilbert-sst2 | 1–1000 characters | POSITIVE/NEGATIVE probabilities |
 
-CPU and CUDA model versions are distinct. CUDA requests fail explicitly if CUDA is unavailable. No model fallback occurs; model loading remains capped at three simultaneous registered-ready/loading/draining runtime instances. Input decoding and preprocessing are bounded by image byte and dimension limits, fixed image sizes, and fixed 128-token text sequences. The historical ONNX FP32/INT8 variants remain CPU-only. This is not a production endpoint or an LLM text-generation platform.
+CPU and CUDA model versions are distinct. CUDA requests fail explicitly if CUDA is unavailable. No model fallback occurs; model loading remains capped at three simultaneous registered-ready/loading/draining runtime instances. Input decoding and preprocessing are bounded by image byte and dimension limits, fixed image sizes, and fixed 128-token text sequences. The historical ONNX FP32/INT8 CPU variants remain distinct from the verified DirectML ONNX FP32 digit route. This is not a production endpoint or an LLM text-generation platform.
 
 Use `/v1/models/{id}/infer` with the exact version and exactly one of `pixels`, `image`, or `text`. Register/load authorized manifest versions before inference. `/v1/system/resources` provides measured CUDA device-wide memory and PyTorch process allocation when available.
 
@@ -44,7 +59,7 @@ The Windows DirectML execution provider is an additional real GPU route for the 
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install --no-deps --target .inferencex/dml-packages onnxruntime-directml==1.24.4
-$env:PYTHONPATH=(Resolve-Path .inferencex/dml-packages).Path
+$env:PYTHONPATH="$(Get-Location);$((Resolve-Path .inferencex/dml-packages).Path)"
 .\.venv\Scripts\python.exe -m inferencex.prepare_families --only digit
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m inferencex.api --port 8008
@@ -52,4 +67,4 @@ $env:PYTHONPATH=(Resolve-Path .inferencex/dml-packages).Path
 
 Version `onnx-fp32-dml` selects adapter 0 explicitly, disables ONNX CPU EP fallback and runtime fallback. On the owner's sole Windows NVIDIA RTX 3050 adapter the profile contained 56 DirectML kernel events and zero CPU events across 64 held-out MNIST examples; CPU/GPU class agreement was 100%, maximum absolute logit difference 2.86e-6. Paired benchmark median throughput and P95: ONNX CPU 5937.51 req/s / 2.77 ms; DirectML 1620.29 req/s / 9.40 ms (three 2-second direct-engine trials, batch cap 8, concurrency 10; no failed requests). This small CNN is faster on CPU; GPU dispatch overhead matters. See benchmark JSONs.
 
-Source: [ONNX Runtime DirectML provider](https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html). CUDA Torch remains optional and unverified until correctly installed. The verified SSDLite320 COCO V1 artifact and compatible TorchVision libraries were reused from the owner's existing local project and independently checked in this project; CPU object-detection tests passed. MobileNetV3 Small and ResNet-18 official weights were checksum-verified and independently executed locally on CPU (see the tracked smoke reports). The official pinned DistilBERT model and vocabulary were SHA-256 verified and installed; positive and negative sentence predictions passed both isolated-engine and live HTTP checks. All five model families were exercised locally. The final 23 applicable regression tests passed, with one CUDA-only skip.
+Source: [ONNX Runtime DirectML provider](https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html). CUDA Torch remains optional and unverified until correctly installed. The verified SSDLite320 COCO V1 artifact and compatible TorchVision libraries were reused from the owner's existing local project and independently checked in this project; CPU object-detection tests passed. MobileNetV3 Small and ResNet-18 official weights were checksum-verified and independently executed locally on CPU (see the tracked smoke reports). The official pinned DistilBERT model and vocabulary were SHA-256 verified and installed; positive and negative sentence predictions passed both isolated-engine and live HTTP checks. All five model families were exercised locally. The final 26 applicable regression tests passed, with one CUDA-only skip. See [SECURITY.md](../SECURITY.md) for the documented upstream Pillow advisory and the strict image-input safeguards.

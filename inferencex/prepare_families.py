@@ -1,10 +1,37 @@
 """Opt-in official pretrained artifacts, pinned source revisions. No runtime network fetching."""
 from __future__ import annotations
-import argparse,json,shutil
+import argparse,json,shutil,tempfile
 from pathlib import Path
 import torch
 from inferencex.runtime import digest
 from inferencex.artifacts import ROOT
+
+DISTILBERT_REPO = "distilbert/distilbert-base-uncased-finetuned-sst-2-english"
+DISTILBERT_REVISION = "714eb0fa89d2f80546fda750413ed43d93601a13"
+DISTILBERT_FILES = {
+    "model.safetensors": ("distilbert-sst2.safetensors", "7c3919835e442510166d267fe7cbe847e0c51cd26d9ba07b89a57b952b49b8aa"),
+    "vocab.txt": ("distilbert-vocab.txt", "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"),
+}
+
+def install_verified(source:Path,dest:Path,expected_sha256:str):
+    """Verify before atomic replacement; a bad download cannot overwrite a trusted file."""
+    source,dest=Path(source),Path(dest)
+    if digest(source)!=expected_sha256:raise ValueError("Official artifact checksum mismatch")
+    with tempfile.NamedTemporaryFile(dir=dest.parent,prefix=dest.name+".",suffix=".tmp",delete=False) as f:tmp=Path(f.name)
+    try:
+        shutil.copy2(source,tmp)
+        if digest(tmp)!=expected_sha256:raise ValueError("Copied artifact checksum mismatch")
+        tmp.replace(dest)
+    finally:tmp.unlink(missing_ok=True)
+
+def prepare_distilbert(models:Path,download):
+    for filename,(local_name,expected) in DISTILBERT_FILES.items():
+        dest=models/local_name
+        if dest.is_file() and digest(dest)==expected:
+            print("Reuse verified existing",local_name,flush=True);continue
+        source=Path(download(DISTILBERT_REPO,filename,revision=DISTILBERT_REVISION))
+        install_verified(source,dest,expected)
+    return models/DISTILBERT_FILES["model.safetensors"][0],models/DISTILBERT_FILES["vocab.txt"][0]
 def prepare(root:Path,only=None):
     root=Path(root);models=root/"models";manifest=models/"manifest.json"
     torch.hub.set_dir(str(root/".inferencex"/"model-cache"))
@@ -41,13 +68,9 @@ def prepare(root:Path,only=None):
             tmp=dest.with_suffix(".tmp");torch.save(state,tmp);tmp.replace(dest)
             variants(mid,arch,task,dest,shape,weights.url)
     if only in (None,"text"):
-        from huggingface_hub import HfApi,hf_hub_download
-        repo="distilbert/distilbert-base-uncased-finetuned-sst-2-english"
-        revision=HfApi().model_info(repo).sha
-        path=models/"distilbert-sst2.safetensors";vocab=models/"distilbert-vocab.txt"
-        for name,dest in (("model.safetensors",path),("vocab.txt",vocab)):
-            tmp=dest.with_suffix(".tmp");shutil.copy2(hf_hub_download(repo,name,revision=revision),tmp);tmp.replace(dest)
-        variants("distilbert-sst2","distilbert-sst2","sentiment",path,[2,128],repo+"@"+revision,[{"artifact":vocab.name,"sha256":digest(vocab)}])
+        from huggingface_hub import hf_hub_download
+        path,vocab=prepare_distilbert(models,hf_hub_download)
+        variants("distilbert-sst2","distilbert-sst2","sentiment",path,[2,128],DISTILBERT_REPO+"@"+DISTILBERT_REVISION,[{"artifact":vocab.name,"sha256":digest(vocab)}])
     print("Prepared approved versions:",", ".join(added))
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--root",type=Path,default=ROOT);p.add_argument("--only",choices=["digit","vision","mobile","resnet","detection","text"]);a=p.parse_args();prepare(a.root,a.only)

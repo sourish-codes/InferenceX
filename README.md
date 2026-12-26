@@ -1,8 +1,30 @@
 # InferenceX
 
-**Run smarter. Respond faster. Scale efficiently.**
+**Performance by design.**
+
+![Python 3.14](https://img.shields.io/badge/Python-3.14-36454F) ![TypeScript](https://img.shields.io/badge/TypeScript-React-705E4C) ![ONNX Runtime](https://img.shields.io/badge/ONNX-Runtime-817A40) ![License MIT](https://img.shields.io/badge/License-MIT-8C503A)
+
+InferenceX is an independently built local AI inference-serving engine. It accepts typed requests, resolves a trusted model version, groups compatible requests into batches, executes through PyTorch or ONNX Runtime, and reports actual outcomes and timings. It is a systems engineering project, not an LLM wrapper or a hosted production service.
 
 A local-first inference engine with a CPU baseline and optional GPU/model pack built by **Sourish** ([sourish-codes](https://github.com/sourish-codes)). The project independently implements version-aware scheduling, bounded dynamic batching, admission/backpressure, deadlines, cancellation, model lifecycle, and measurement. PyTorch/ONNX Runtime perform actual tensor computation, not the scheduling logic.
+
+## What you can do
+
+- Register checksum-approved models and explicitly select an available CPU or GPU version.
+- Submit handwritten digits, images or English text with typed input validation.
+- Inspect queue admission, dynamic batching, deadlines, cancellation and exact response mapping.
+- Compare measured FP32/INT8 size, accuracy, latency and throughput; export benchmark JSON/CSV.
+- Inspect request history, resource utilization, model state and a self-contained local OpenAPI reference.
+
+| Approved family | Input | Verified local device |
+|---|---|---|
+| Digit CNN | 784 normalized pixels | CPU (PyTorch/ONNX), GPU (ONNX DirectML FP32) |
+| ResNet-18 | Image | CPU |
+| MobileNetV3 Small | Image | CPU |
+| SSDLite320 | Image | CPU |
+| DistilBERT SST-2 | English text | CPU |
+
+Optional CUDA versions are implemented but not verified on this laptop. The specific DirectML model is verified; this is not an assertion that all models run on GPU.
 
 ## Architecture
 
@@ -44,7 +66,7 @@ PyTorch batch-8 throughput improved 2.85×, with lower P95 on this workload. ONN
 
 10,000 official held-out test examples; 256 calibration examples drawn only from training data (seed 2026); 2 CPU threads. FP32 output max absolute logit difference 5.72e-6. INT8 reduces size **72.4%** relative to original PyTorch artifact at 0.18 percentage point accuracy loss. Latency above is warm direct runtime, not HTTP or scheduling. [Optimization evidence](benchmarks/optimization.json). Legacy ONNX exporter chosen to verify dynamic batch axes; exporter deprecation is documented.
 
-## Quick start
+## Quick start (CPU baseline)
 
 Windows PowerShell (Python 3.14, Node 24). For a fresh checkout:
 
@@ -61,7 +83,22 @@ cd ..
 .\.venv\Scripts\python.exe -m inferencex.api --port 8008
 ```
 
-Open http://127.0.0.1:8008/ for the workspace. API docs at /docs. Models, data, runtime state and tokens excluded from Git. The preparation script uses a fixed approved MNIST mirror and verifies reference file checksums; trains architecture from scratch if weights absent, then exports FP32 and calibrated INT8. Fresh training scores vary; the reported Windows results are for the owner's existing VisionEdge-trained weights, not a promise for new training. Source data attribution: Yann LeCun, Corinna Cortes, Christopher J.C. Burges, [MNIST mirror](https://github.com/cvdfoundation/mnist). Artifacts/datasets remain local; verify separate distribution terms before redistribution. The software does not need other projects at runtime.
+Open http://127.0.0.1:8008/ for the workspace. API docs at `/docs`.
+
+Linux/macOS shell (CPU wheel availability depends on platform; use the official PyTorch install instructions on macOS):
+
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install torch==2.16.0+cpu --index-url https://download.pytorch.org/whl/cpu  # Linux x86_64
+python -m pip install -r requirements-dev.txt
+PYTHONPATH=. python scripts/prepare_models.py
+npm ci --prefix frontend
+npm run build --prefix frontend
+python -m inferencex.api --port 8008
+```
+
+For the independently installable image/detection/sentiment pack and verified Windows DirectML route, follow [the optional model setup](docs/multi-model.md). Models, data, runtime state and tokens excluded from Git. The preparation script uses a fixed approved MNIST mirror and verifies reference file checksums; trains architecture from scratch if weights absent, then exports FP32 and calibrated INT8. Fresh training scores vary; the reported Windows results are for the owner's existing VisionEdge-trained weights, not a promise for new training. Source data attribution: Yann LeCun, Corinna Cortes, Christopher J.C. Burges, [MNIST mirror](https://github.com/cvdfoundation/mnist). Artifacts/datasets remain local; verify separate distribution terms before redistribution. The software does not need other projects at runtime.
 
 ### API
 
@@ -90,11 +127,11 @@ The browser benchmark creates a fresh isolated registry/runtime and separate sch
 
 ## Deployment and safety
 
-Dockerfile/Compose use a CPU runtime with a non-root container, local host-only port publication, read-only model/data mounts, metadata volume, healthcheck and graceful stop timeout. See [deployment](docs/deployment.md). CI workflow is configured; remote CI has not been run because this repo has not been published. Local tests and type-check/build evidence are documented in [verification](docs/verification.md). Always review dependencies and third-party license terms before public release.
+Dockerfile/Compose use a CPU runtime with a non-root container, local host-only port publication, read-only model/data mounts, metadata volume, healthcheck and graceful stop timeout. See [deployment](docs/deployment.md). CI workflow is configured; remote CI has not been run because this repo has not been published. Local tests and type-check/build evidence are documented in [verification](docs/verification.md). The release audit found no known vulnerabilities in the audited base Python and npm dependencies; the optional image dependency has a documented upstream advisory with application-level input restrictions. See [SECURITY.md](SECURITY.md) and [release readiness](docs/release-readiness.md). Third-party model/data terms are separate from the MIT code license.
 
-**Limitations:** single-process engine, one scheduler worker, a fixed approved model catalog, no arbitrary model uploads, distributed workers, priority scheduling, adaptive/continuous batching or LLM KV cache. CPU digit inference, CPU image classification, object detection, English sentiment classification and DirectML GPU digit inference are verified. CUDA-specific execution remains unverified. No audited production isolation, multi-tenant auth or public deployment. Timeouts do not preempt already executing native calls. The local session grants admin on trusted localhost; no public exposure. Benchmarks were measured on one laptop, not production capacity. No fake metrics, paid APIs or model downloads at startup.
+**Limitations:** single-process engine, one scheduler worker, a fixed approved model catalog, no arbitrary model uploads, distributed workers, priority scheduling, adaptive/continuous batching or LLM KV cache. CPU digit inference, CPU image classification, object detection, English sentiment classification and DirectML GPU digit inference are verified. CUDA-specific execution remains unverified. No audited production isolation, multi-tenant auth or public deployment. Timeouts do not preempt already executing native calls. The local session grants admin on trusted localhost; no public exposure. Benchmarks were measured on one laptop, not production capacity. No simulated performance figures, paid APIs or model downloads at startup.
 
-HTTP smoke: 200/200 requests succeeded with 238.19 req/s and P95 70.84 ms (see benchmarks/windows-http-smoke.json). Docker non-root container readiness and real prediction verified. 18 automated tests passed; core scheduler branch coverage 90%, registry 87%, runtime 92%. Whole package 79%. Remote GitHub CI not run.
+HTTP smoke: 200/200 requests succeeded with 238.19 req/s and P95 70.84 ms (see benchmarks/windows-http-smoke.json). Initial CPU Docker non-root container readiness and real prediction verified. Historical core scheduler branch coverage 90%, registry 87%, runtime 92%; whole package 79% at the initial CPU milestone. Final optional-model regression and preparation tests are listed in [verification](docs/verification.md). Remote GitHub CI not run.
 
 License: MIT for original code only; separate model/data terms apply.
 
@@ -102,7 +139,7 @@ Author: Sourish Saha • GitHub: sourish-codes.
 
 ## Optional CUDA and multi-model pack
 
-The CPU baseline remains the default dependency set. The optional model pack adds explicit PyTorch CUDA versions for MNIST, pretrained ResNet-18/MobileNetV3 image classification, SSDLite320 object detection and DistilBERT sentiment analysis; see [setup, limits and verification](docs/multi-model.md). GPU execution must be verified on the target hardware; no silent CPU fallback is permitted.
+The CPU baseline remains the default dependency set. The optional model pack adds CPU pretrained ResNet-18/MobileNetV3 image classification, SSDLite320 object detection and DistilBERT sentiment analysis, plus explicit optional PyTorch CUDA versions and the verified Windows DirectML route; see [setup, limits and verification](docs/multi-model.md). GPU execution must be verified on the target hardware; no silent CPU fallback is permitted.
 
 ### Verified GPU route
 
@@ -116,4 +153,4 @@ DirectML ONNX FP32 runs on the RTX 3050 with strict no-CPU-fallback configuratio
 
 - [DistilBERT SST-2](benchmarks/windows-sentiment-smoke.json): positive and negative example sentences both correctly classified via the live local CPU API (99.988% and 99.974% model confidence, respectively).
 
-These are illustrative CPU smoke tests, not dataset-level accuracy or speed comparisons. All five approved model families were verified through the live API. Latest regression: 23 passed, one CUDA-only skip; frontend production build passed.
+These are illustrative CPU smoke tests, not dataset-level accuracy or speed comparisons. All five approved model families were verified through the live API. Latest regression: 26 passed, one CUDA-only skip; frontend production build passed. A clean-source CPU rehearsal and a fresh non-root Docker smoke also passed. See [release readiness](docs/release-readiness.md).
