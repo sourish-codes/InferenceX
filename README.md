@@ -2,7 +2,7 @@
 
 **Run smarter. Respond faster. Scale efficiently.**
 
-A local-first inference engine with a CPU baseline and optional GPU/model pack built by **Sourish Saha** ([sourish-codes](https://github.com/sourish-codes)). The project independently implements version-aware scheduling, bounded dynamic batching, admission/backpressure, deadlines, cancellation, model lifecycle, and measurement. PyTorch/ONNX Runtime perform actual tensor computation, not the scheduling logic.
+A local-first inference engine with a CPU baseline and optional GPU/model pack built by **Sourish** ([sourish-codes](https://github.com/sourish-codes)). The project independently implements version-aware scheduling, bounded dynamic batching, admission/backpressure, deadlines, cancellation, model lifecycle, and measurement. PyTorch/ONNX Runtime perform actual tensor computation, not the scheduling logic.
 
 ## Architecture
 
@@ -13,7 +13,7 @@ flowchart LR
   Registry --> Queue[Bounded FIFO + leases]
   Queue --> Batch[Size/time compatible batching]
   Batch --> Worker[Bounded off-loop worker]
-  Worker --> Runtime[PyTorch CPU or CUDA / ONNX CPU]
+  Worker --> Runtime[PyTorch CPU or CUDA / ONNX CPU or DirectML]
   Runtime --> Response[Map outputs / complete futures]
   Queue --> Telemetry[Metrics and structured events]
   Runtime --> Telemetry
@@ -92,7 +92,7 @@ The browser benchmark creates a fresh isolated registry/runtime and separate sch
 
 Dockerfile/Compose use a CPU runtime with a non-root container, local host-only port publication, read-only model/data mounts, metadata volume, healthcheck and graceful stop timeout. See [deployment](docs/deployment.md). CI workflow is configured; remote CI has not been run because this repo has not been published. Local tests and type-check/build evidence are documented in [verification](docs/verification.md). Always review dependencies and third-party license terms before public release.
 
-**Limitations:** single-process CPU engine, one scheduler worker, fixed MNIST digit classifier with three real runtime/precision versions. ResNet/MobileNet, DistilBERT, object detection, arbitrary model uploads, GPU execution, distributed workers, priority scheduling, adaptive/continuous batching and LLM KV cache deferred. No audited production isolation, multi-tenant auth or public deployment. Timeouts do not preempt already executing native calls. The local session grants admin on trusted localhost; no public exposure. Direct runtime benchmarks measured on one laptop, not production capacity. No fake metrics, paid APIs or model downloads at startup.
+**Limitations:** single-process engine, one scheduler worker, a fixed approved model catalog, no arbitrary model uploads, distributed workers, priority scheduling, adaptive/continuous batching or LLM KV cache. CPU digit inference, CPU image classification and object detection, and DirectML GPU digit inference are verified; DistilBERT integration awaits final local weights and verification. CUDA-specific execution remains unverified. No audited production isolation, multi-tenant auth or public deployment. Timeouts do not preempt already executing native calls. The local session grants admin on trusted localhost; no public exposure. Benchmarks were measured on one laptop, not production capacity. No fake metrics, paid APIs or model downloads at startup.
 
 HTTP smoke: 200/200 requests succeeded with 238.19 req/s and P95 70.84 ms (see benchmarks/windows-http-smoke.json). Docker non-root container readiness and real prediction verified. 18 automated tests passed; core scheduler branch coverage 90%, registry 87%, runtime 92%. Whole package 79%. Remote GitHub CI not run.
 
@@ -106,4 +106,12 @@ The CPU baseline remains the default dependency set. The optional model pack add
 
 ### Verified GPU route
 
-DirectML ONNX FP32 runs on the RTX 3050 with strict no-CPU-fallback configuration. GPU/CPU parity: 64 held-out digits, 100% class agreement and 56 profiled GPU nodes, zero CPU nodes. Three paired local direct-engine trials: CPU 5937.51 req/s (2.77 ms P95), DirectML 1620.29 req/s (9.40 ms P95). This small model is CPU-faster, not a GPU speedup claim. [Parity](benchmarks/windows-directml-parity.json) · [Device comparison](benchmarks/windows-device-comparison.json). Optional CUDA Torch and other model artifacts remain separate until tested.
+DirectML ONNX FP32 runs on the RTX 3050 with strict no-CPU-fallback configuration. GPU/CPU parity: 64 held-out digits, 100% class agreement and 56 profiled GPU nodes, zero CPU nodes. Three paired local direct-engine trials: CPU 5937.51 req/s (2.77 ms P95), DirectML 1620.29 req/s (9.40 ms P95). This small model is CPU-faster, not a GPU speedup claim. [Parity](benchmarks/windows-directml-parity.json) · [Device comparison](benchmarks/windows-device-comparison.json). Optional CUDA Torch remains unverified.
+
+### Verified additional models
+
+- [MobileNetV3 Small](benchmarks/windows-mobilenet-smoke.json): Pembroke, 86.02% confidence on the official TorchVision dog sample.
+- [ResNet-18](benchmarks/windows-resnet-smoke.json): Pembroke, 42.88% confidence, 50.78 ms direct execution on the same sample.
+- [SSDLite320](benchmarks/windows-object-smoke.json): dog, 94.10% confidence with normalized bounding box.
+
+These are illustrative CPU smoke tests, not dataset-level accuracy or speed comparisons. DistilBERT remains pending local installation and validation. Latest regression: 23 passed, one CUDA-only skip.
