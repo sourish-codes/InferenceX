@@ -1,0 +1,38 @@
+{
+  "source": "Official TorchVision dog1 sample",
+  "model": "mobilenet-v3-fp32-cpu",
+  "device": "cpu",
+  "prediction": {
+    "class": 263,
+    "label": "Pembroke",
+    "confidence": 0.8602215647697449,
+    "top_k": [
+      {
+        "class": 263,
+        "label": "Pembroke",
+        "confidence": 0.8602215647697449
+      },
+      {
+        "class": 273,
+        "label": "dingo",
+        "confidence": 0.07418017089366913
+      },
+      {
+        "class": 264,
+        "label": "Cardigan",
+        "confidence": 0.01590343378484249
+      },
+      {
+        "class": 248,
+        "label": "Eskimo dog",
+        "confidence": 0.013517150655388832
+      },
+      {
+        "class": 259,
+        "label": "Pomeranian",
+        "confidence": 0.010203221812844276
+      }
+    ]
+  },
+  "execution_ms": 18.26020000044082
+}

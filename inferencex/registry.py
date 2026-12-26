@@ -46,6 +46,7 @@ class Registry:
     async def register(self,mid,version):
         async with self.lock:
             key=(mid,version)
+            self.refresh_manifest()
             if key not in self.allowed:raise ServiceError(400,"Only trusted manifest artifacts can be registered")
             m=self.allowed[key];await asyncio.to_thread(self.approved_path,m)
             if key not in self.items:
@@ -57,12 +58,14 @@ class Registry:
         if item is None:raise ServiceError(404,"Unknown model/version")
         return item
     @staticmethod
-    def describe(item):
+    def available_device(meta):
         from .runtime import directml_available
         import torch
-        device=item.meta.get("device","cpu")
-        available=(device=="cpu" or (device=="cuda:0" and torch.cuda.is_available()) or (device=="dml:0" and directml_available()))
-        return dict(item.meta,state=item.state,leases=item.leases,load_ms=item.load_ms,error=item.error,device_available=available)
+        device=meta.get("device","cpu")
+        return device=="cpu" or (device=="cuda:0" and torch.cuda.is_available()) or (device=="dml:0" and directml_available())
+    @staticmethod
+    def describe(item):
+        return dict(item.meta,state=item.state,leases=item.leases,load_ms=item.load_ms,error=item.error,device_available=Registry.available_device(item.meta))
     async def list(self):
         async with self.lock:return [self.describe(x) for x in self.items.values()]
     async def load(self,mid,version):

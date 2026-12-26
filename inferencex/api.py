@@ -132,7 +132,9 @@ def create_app(root=ROOT,data_dir=None,auto_load=True,allow_local_ui=True):
     async def ready():
         ok=any(x["state"]=="ready" for x in await app.state.reg.list());return JSONResponse({"ready":ok},status_code=200 if ok else 503)
     @app.get("/v1/models",dependencies=[Depends(authenticated)])
-    async def models():return {"models":await app.state.reg.list(),"available":list(app.state.reg.allowed.values())}
+    async def models():
+        reg=app.state.reg;reg.refresh_manifest()
+        return {"models":await reg.list(),"available":[dict(m,device_available=reg.available_device(m)) for m in reg.allowed.values()]}
     @app.post("/v1/models/register",dependencies=[Depends(admin)])
     async def register(v:Register):return await app.state.reg.register(v.model_id,v.version)
     @app.post("/v1/models/{mid}/load",dependencies=[Depends(admin)])
