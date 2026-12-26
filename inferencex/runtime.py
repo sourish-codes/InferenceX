@@ -43,7 +43,7 @@ class TorchRuntime:
 
 class OnnxRuntime:
     runtime="onnx"
-    def __init__(self,path):
+    def __init__(self,path,device="cpu"):
         import onnxruntime as ort
         import onnx
         graph=onnx.load(str(path),load_external_data=False)
@@ -55,7 +55,17 @@ class OnnxRuntime:
         options.inter_op_num_threads=1
         options.graph_optimization_level=ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         options.execution_mode=ort.ExecutionMode.ORT_SEQUENTIAL
-        self.session=ort.InferenceSession(str(path),sess_options=options,providers=["CPUExecutionProvider"])
+        self.device=device
+        if device=="dml:0":
+            if "DmlExecutionProvider" not in ort.get_available_providers():raise ValueError("DirectML GPU provider unavailable")
+            options.enable_mem_pattern=False
+            options.add_session_config_entry("session.disable_cpu_ep_fallback","1")
+            self.session=ort.InferenceSession(str(path),sess_options=options,providers=[("DmlExecutionProvider",{"device_id":"0"})])
+            self.session.disable_fallback()
+            if self.session.get_providers()[0]!="DmlExecutionProvider":raise ValueError("DirectML initialization failed; CPU fallback refused")
+        elif device=="cpu":
+            self.session=ort.InferenceSession(str(path),sess_options=options,providers=["CPUExecutionProvider"])
+        else:raise ValueError("Unsupported ONNX device")
         i=self.session.get_inputs(); o=self.session.get_outputs()
         if len(i)!=1 or i[0].type!="tensor(float)" or i[0].shape[1:]!=[1,28,28] or isinstance(i[0].shape[0],int) or len(o)!=1:
             raise ValueError("Expected dynamic [N,1,28,28] FP32 input and one output")
@@ -78,7 +88,7 @@ def load_runtime(runtime,path,meta=None):
         from .families import FamilyRuntime
         return FamilyRuntime(path,meta)
     if runtime=="pytorch": return TorchRuntime(path,device)
-    if runtime=="onnx" and device=="cpu": return OnnxRuntime(path)
+    if runtime=="onnx" and device in {"cpu","dml:0"}: return OnnxRuntime(path,device)
     raise ValueError("Unsupported runtime/device")
 
 def warm_input(meta):
@@ -101,8 +111,25 @@ def batch_outputs(runtime,x):
     if hasattr(runtime,"predict_batch"): return runtime.predict_batch(x)
     return predictions(runtime.infer_batch(x))
 
+def directml_available():
+    import onnxruntime as ort
+    return "DmlExecutionProvider" in ort.get_available_providers()
+
 def device_status():
-    if not torch.cuda.is_available(): return {"gpu_provider":None,"gpu_utilization":None,"gpu_memory_total":None,"gpu_memory_free":None,"gpu_allocated":None}
+    if not torch.cuda.is_available():
+        base={"gpu_provider":"DirectML / adapter 0" if directml_available() else None,"gpu_utilization":None,"gpu_memory_total":None,"gpu_memory_free":None,"gpu_allocated":None}
+        if directml_available():
+            # Report device-wide NVIDIA readings only when the CLI confirms one adapter.
+            import shutil,subprocess
+            try:
+                exe=shutil.which("nvidia-smi")
+                if exe:
+                    raw=subprocess.run([exe,"--query-gpu=name,memory.total,memory.free,utilization.gpu","--format=csv,noheader,nounits"],capture_output=True,text=True,timeout=2,check=True,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0)).stdout.strip().splitlines()
+                    if len(raw)==1:
+                        name,total,free,util=[v.strip() for v in raw[0].split(",")]
+                        base.update(gpu_provider="DirectML / "+name,gpu_memory_total=int(total)*1024**2,gpu_memory_free=int(free)*1024**2,gpu_utilization=int(util))
+            except (ValueError,OSError,subprocess.SubprocessError):pass
+        return base
     try:
         free,total=torch.cuda.mem_get_info(0)
         return {"gpu_provider":"CUDA / "+torch.cuda.get_device_name(0),"gpu_utilization":None,"gpu_memory_total":total,"gpu_memory_free":free,"gpu_allocated":torch.cuda.memory_allocated(0)}

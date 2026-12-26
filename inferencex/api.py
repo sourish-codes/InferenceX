@@ -15,7 +15,7 @@ from pydantic import BaseModel,Field,conlist,model_validator
 from .artifacts import ROOT,mnist
 from .registry import Registry,ServiceError
 from .engine import Engine
-from .runtime import device_status
+from .runtime import device_status,directml_available
 from .benchmark import run_benchmark,csv_text
 from . import __version__
 
@@ -127,7 +127,7 @@ def create_app(root=ROOT,data_dir=None,auto_load=True,allow_local_ui=True):
     @app.exception_handler(HTTPException)
     async def http_error(req,exc):return JSONResponse({"error":str(exc.detail)},status_code=exc.status_code)
     @app.get("/health")
-    async def health():return {"status":"ok","version":__version__,"cuda_available":torch.cuda.is_available()}
+    async def health():return {"status":"ok","version":__version__,"cuda_available":torch.cuda.is_available(),"directml_available":directml_available()}
     @app.get("/ready")
     async def ready():
         ok=any(x["state"]=="ready" for x in await app.state.reg.list());return JSONResponse({"ready":ok},status_code=200 if ok else 503)
@@ -165,7 +165,7 @@ def create_app(root=ROOT,data_dir=None,auto_load=True,allow_local_ui=True):
     @app.get("/v1/system/resources",dependencies=[Depends(admin)])
     async def resources():
         m=psutil.virtual_memory();p=psutil.Process()
-        return {"cpu_percent":psutil.cpu_percent(interval=None),"cpu_logical":psutil.cpu_count(),"cpu_physical":psutil.cpu_count(logical=False),"ram_total":m.total,"ram_used":m.used,"process_rss":p.memory_info().rss,**device_status(),"queue":len(app.state.engine.queue),"queue_capacity":app.state.engine.max_queue}
+        return {"cpu_percent":psutil.cpu_percent(interval=None),"cpu_logical":psutil.cpu_count(),"cpu_physical":psutil.cpu_count(logical=False),"ram_total":m.total,"ram_used":m.used,"process_rss":p.memory_info().rss,**(await asyncio.to_thread(device_status)),"queue":len(app.state.engine.queue),"queue_capacity":app.state.engine.max_queue}
     @app.get("/v1/logs",dependencies=[Depends(admin)])
     async def logs():return list(reversed(app.state.engine.logs))
     @app.get("/v1/sample",dependencies=[Depends(authenticated)])

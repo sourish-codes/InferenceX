@@ -103,3 +103,7 @@ Author: Sourish Saha • GitHub: sourish-codes.
 ## Optional CUDA and multi-model pack
 
 The CPU baseline remains the default dependency set. The optional model pack adds explicit PyTorch CUDA versions for MNIST, pretrained ResNet-18/MobileNetV3 image classification, SSDLite320 object detection and DistilBERT sentiment analysis; see [setup, limits and verification](docs/multi-model.md). GPU execution must be verified on the target hardware; no silent CPU fallback is permitted.
+
+### Verified GPU route
+
+DirectML ONNX FP32 runs on the RTX 3050 with strict no-CPU-fallback configuration. GPU/CPU parity: 64 held-out digits, 100% class agreement and 56 profiled GPU nodes, zero CPU nodes. Three paired local direct-engine trials: CPU 5937.51 req/s (2.77 ms P95), DirectML 1620.29 req/s (9.40 ms P95). This small model is CPU-faster, not a GPU speedup claim. [Parity](benchmarks/windows-directml-parity.json) · [Device comparison](benchmarks/windows-device-comparison.json). Optional CUDA Torch and other model artifacts remain separate until tested.

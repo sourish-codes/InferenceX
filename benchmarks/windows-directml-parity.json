@@ -1,0 +1,11 @@
+{
+  "provider_nodes": {
+    "DmlExecutionProvider": 56
+  },
+  "samples": 64,
+  "class_agreement": 1.0,
+  "accuracy": 0.984375,
+  "max_logit_diff": 2.86102294921875e-06,
+  "strict_cpu_fallback_disabled": true,
+  "device": "DirectML adapter 0 (sole Windows NVIDIA RTX 3050 adapter)"
+}

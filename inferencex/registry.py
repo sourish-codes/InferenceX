@@ -58,7 +58,11 @@ class Registry:
         return item
     @staticmethod
     def describe(item):
-        return dict(item.meta,state=item.state,leases=item.leases,load_ms=item.load_ms,error=item.error)
+        from .runtime import directml_available
+        import torch
+        device=item.meta.get("device","cpu")
+        available=(device=="cpu" or (device=="cuda:0" and torch.cuda.is_available()) or (device=="dml:0" and directml_available()))
+        return dict(item.meta,state=item.state,leases=item.leases,load_ms=item.load_ms,error=item.error,device_available=available)
     async def list(self):
         async with self.lock:return [self.describe(x) for x in self.items.values()]
     async def load(self,mid,version):
@@ -69,6 +73,9 @@ class Registry:
                 from .runtime import checked_device
                 try:checked_device(item.meta["device"])
                 except ValueError as e:raise ServiceError(409,str(e))
+            if item.meta.get("device")=="dml:0":
+                from .runtime import directml_available
+                if not directml_available():raise ServiceError(409,"DirectML GPU provider unavailable; no CPU fallback")
             if item.state in {"loading","draining"}:raise ServiceError(409,"Model lifecycle busy")
             if sum(x.state in {"ready","loading","draining"} for x in self.items.values())>=3:raise ServiceError(503,"Loaded model cap reached")
             item.state="loading";item.error=None

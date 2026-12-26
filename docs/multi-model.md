@@ -37,3 +37,19 @@ Benchmarks accept `model_id` and `version`, with fixed MNIST held-out inputs or 
 - PyTorch official CUDA install index: https://download.pytorch.org/whl/cu130
 - Torchvision model weights: https://docs.pytorch.org/vision/stable/models.html
 - DistilBERT model card: https://huggingface.co/distilbert/distilbert-base-uncased-finetuned-sst-2-english
+
+## Verified Windows DirectML GPU serving
+
+The Windows DirectML execution provider is an additional real GPU route for the MNIST ONNX FP32 artifact, independent of optional NVIDIA CUDA Torch. Install `onnxruntime-directml==1.24.4` in an isolated target folder and set process-local `PYTHONPATH` before starting InferenceX. Do not mix two ONNX Runtime wheels in the original environment.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --no-deps --target .inferencex/dml-packages onnxruntime-directml==1.24.4
+$env:PYTHONPATH=(Resolve-Path .inferencex/dml-packages).Path
+.\.venv\Scripts\python.exe -m inferencex.prepare_families --only digit
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m inferencex.api --port 8008
+```
+
+Version `onnx-fp32-dml` selects adapter 0 explicitly, disables ONNX CPU EP fallback and runtime fallback. On the owner's sole Windows NVIDIA RTX 3050 adapter the profile contained 56 DirectML kernel events and zero CPU events across 64 held-out MNIST examples; CPU/GPU class agreement was 100%, maximum absolute logit difference 2.86e-6. Paired benchmark median throughput and P95: ONNX CPU 5937.51 req/s / 2.77 ms; DirectML 1620.29 req/s / 9.40 ms (three 2-second direct-engine trials, batch cap 8, concurrency 10; no failed requests). This small CNN is faster on CPU; GPU dispatch overhead matters. See benchmark JSONs.
+
+Source: [ONNX Runtime DirectML provider](https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html). CUDA Torch remains optional and unverified until correctly installed. The verified SSDLite320 COCO V1 artifact and compatible TorchVision libraries were reused from the owner's existing local project and independently checked in this project; CPU object-detection tests passed. Remaining family artifacts require official preparation.

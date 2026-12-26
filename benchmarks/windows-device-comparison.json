@@ -1,0 +1,481 @@
+{
+  "scope": "Three paired 2-second direct-engine trials, 1-second warmup, 10 clients, batch cap 8, same model bytes, same ORT DirectML package, CPU vs GPU; no HTTP. Shared host activity can affect results.",
+  "trials": [
+    {
+      "status": "complete",
+      "scope": "Direct asynchronous engine client latency, including admission, queue and output mapping; excludes HTTP serialization. Fresh in-memory registry and independent model runtime. CPU/GPU resource contention and input decoding may affect results.",
+      "version": "onnx-fp32",
+      "model_id": "digit-cnn",
+      "task": "mnist",
+      "device": "cpu",
+      "runtime": "onnx",
+      "precision": "FP32",
+      "model_bytes": 425564,
+      "model_sha256": "bea946a9dff597bcdbf18efb526301fbe1fb48b1296ac795a92af93b872698b2",
+      "load_ms": 212.13929999976244,
+      "hardware": {
+        "os": "Windows-11-10.0.26300-SP0",
+        "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+        "logical_cpus": 8,
+        "physical_cpus": 4,
+        "ram_bytes": 25439199232,
+        "python": "3.14.0 (tags/v3.14.0:ebf955d, Oct  7 2025, 10:15:03) [MSC v.1944 64 bit (AMD64)]"
+      },
+      "config": {
+        "concurrency": 10,
+        "max_batch": 8,
+        "max_wait_ms": 5,
+        "warmup_seconds": 1,
+        "duration_seconds": 2,
+        "workers": 1,
+        "seed": "fixed first 256 MNIST held-out inputs"
+      },
+      "wall_seconds": 2.0156262000000424,
+      "success": 12834,
+      "failed": 0,
+      "error_counts": {},
+      "throughput": 6367.2520232172665,
+      "success_rate": 1.0,
+      "raw_truncated": false,
+      "raw_samples": 12834,
+      "client_ms": {
+        "p50": 1.4644000002590474,
+        "p90": 2.2533699997438816,
+        "p95": 2.579969999442255,
+        "p99": 3.062970000464702,
+        "mean": 1.557976188256537,
+        "min": 0.8849999994708924,
+        "max": 16.66800000020885
+      },
+      "queue_ms": {
+        "p50": 0.3545499994288548,
+        "p90": 1.3617699996757437,
+        "p95": 1.6101900006105987,
+        "p99": 1.9815139995989741,
+        "mean": 0.5721545036690593,
+        "min": 0.11629999971773941,
+        "max": 15.674300000682706
+      },
+      "execution_ms": {
+        "p50": 0.5500999996002065,
+        "p90": 0.8462999994662823,
+        "p95": 0.9116000001085922,
+        "p99": 1.0318999993614852,
+        "mean": 0.5936098020562093,
+        "min": 0.34980000054929405,
+        "max": 1.826499999879161
+      },
+      "actual_batch_size": {
+        "p50": 8.0,
+        "p90": 8.0,
+        "p95": 8.0,
+        "p99": 8.0,
+        "mean": 7.999064983637214,
+        "min": 2,
+        "max": 8
+      },
+      "cpu_percent_of_one_core": 204.6510409519341,
+      "rss_before": 302288896,
+      "rss_peak_sampled": 306634752
+    },
+    {
+      "status": "complete",
+      "scope": "Direct asynchronous engine client latency, including admission, queue and output mapping; excludes HTTP serialization. Fresh in-memory registry and independent model runtime. CPU/GPU resource contention and input decoding may affect results.",
+      "version": "onnx-fp32-dml",
+      "model_id": "digit-cnn",
+      "task": "mnist",
+      "device": "dml:0",
+      "runtime": "onnx",
+      "precision": "FP32",
+      "model_bytes": 425564,
+      "model_sha256": "bea946a9dff597bcdbf18efb526301fbe1fb48b1296ac795a92af93b872698b2",
+      "load_ms": 487.30409999916446,
+      "hardware": {
+        "os": "Windows-11-10.0.26300-SP0",
+        "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+        "logical_cpus": 8,
+        "physical_cpus": 4,
+        "ram_bytes": 25439199232,
+        "python": "3.14.0 (tags/v3.14.0:ebf955d, Oct  7 2025, 10:15:03) [MSC v.1944 64 bit (AMD64)]"
+      },
+      "config": {
+        "concurrency": 10,
+        "max_batch": 8,
+        "max_wait_ms": 5,
+        "warmup_seconds": 1,
+        "duration_seconds": 2,
+        "workers": 1,
+        "seed": "fixed first 256 MNIST held-out inputs"
+      },
+      "wall_seconds": 2.0012571999996,
+      "success": 3924,
+      "failed": 0,
+      "error_counts": {},
+      "throughput": 1960.7674615740468,
+      "success_rate": 1.0,
+      "raw_truncated": false,
+      "raw_samples": 3924,
+      "client_ms": {
+        "p50": 4.407600000376988,
+        "p90": 7.673750000139989,
+        "p95": 8.216360000733403,
+        "p99": 9.247763000021223,
+        "mean": 5.093962895024321,
+        "min": 3.0667999999423046,
+        "max": 10.750199999165488
+      },
+      "queue_ms": {
+        "p50": 0.4196500003672554,
+        "p90": 4.1744699996343115,
+        "p95": 4.571805000068707,
+        "p99": 5.2983219999441635,
+        "mean": 1.3123086646086446,
+        "min": 0.12120000064896885,
+        "max": 7.10590000016964
+      },
+      "execution_ms": {
+        "p50": 3.117500000371365,
+        "p90": 4.215499999190797,
+        "p95": 4.621899999619927,
+        "p99": 5.0822449998122465,
+        "mean": 3.25759969420871,
+        "min": 0.916299999516923,
+        "max": 5.301900000631576
+      },
+      "actual_batch_size": {
+        "p50": 8.0,
+        "p90": 8.0,
+        "p95": 8.0,
+        "p99": 8.0,
+        "mean": 7.944954128440367,
+        "min": 2,
+        "max": 8
+      },
+      "cpu_percent_of_one_core": 103.06021634802426,
+      "rss_before": 507318272,
+      "rss_peak_sampled": 508579840
+    },
+    {
+      "status": "complete",
+      "scope": "Direct asynchronous engine client latency, including admission, queue and output mapping; excludes HTTP serialization. Fresh in-memory registry and independent model runtime. CPU/GPU resource contention and input decoding may affect results.",
+      "version": "onnx-fp32",
+      "model_id": "digit-cnn",
+      "task": "mnist",
+      "device": "cpu",
+      "runtime": "onnx",
+      "precision": "FP32",
+      "model_bytes": 425564,
+      "model_sha256": "bea946a9dff597bcdbf18efb526301fbe1fb48b1296ac795a92af93b872698b2",
+      "load_ms": 5.762300001151743,
+      "hardware": {
+        "os": "Windows-11-10.0.26300-SP0",
+        "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+        "logical_cpus": 8,
+        "physical_cpus": 4,
+        "ram_bytes": 25439199232,
+        "python": "3.14.0 (tags/v3.14.0:ebf955d, Oct  7 2025, 10:15:03) [MSC v.1944 64 bit (AMD64)]"
+      },
+      "config": {
+        "concurrency": 10,
+        "max_batch": 8,
+        "max_wait_ms": 5,
+        "warmup_seconds": 1,
+        "duration_seconds": 2,
+        "workers": 1,
+        "seed": "fixed first 256 MNIST held-out inputs"
+      },
+      "wall_seconds": 2.0210040000001754,
+      "success": 11226,
+      "failed": 0,
+      "error_counts": {},
+      "throughput": 5554.664909123893,
+      "success_rate": 1.0,
+      "raw_truncated": false,
+      "raw_samples": 11226,
+      "client_ms": {
+        "p50": 1.6734499995436636,
+        "p90": 2.654949999850942,
+        "p95": 2.981600000111939,
+        "p99": 3.6498750009741343,
+        "mean": 1.7825305095398822,
+        "min": 0.8913000001484761,
+        "max": 21.72229999996489
+      },
+      "queue_ms": {
+        "p50": 0.38795000091340626,
+        "p90": 1.5814500002306886,
+        "p95": 1.865349999661703,
+        "p99": 2.3273250003512658,
+        "mean": 0.6474623284921412,
+        "min": 0.1202000003104331,
+        "max": 20.77340000141703
+      },
+      "execution_ms": {
+        "p50": 0.668700000460376,
+        "p90": 0.9510999989288393,
+        "p95": 1.0364000008848961,
+        "p99": 1.2521999997261446,
+        "mean": 0.6836232140090898,
+        "min": 0.3591999993659556,
+        "max": 2.612599999338272
+      },
+      "actual_batch_size": {
+        "p50": 8.0,
+        "p90": 8.0,
+        "p95": 8.0,
+        "p99": 8.0,
+        "mean": 7.998931052912881,
+        "min": 2,
+        "max": 8
+      },
+      "cpu_percent_of_one_core": 194.82890682055347,
+      "rss_before": 509202432,
+      "rss_peak_sampled": 509222912
+    },
+    {
+      "status": "complete",
+      "scope": "Direct asynchronous engine client latency, including admission, queue and output mapping; excludes HTTP serialization. Fresh in-memory registry and independent model runtime. CPU/GPU resource contention and input decoding may affect results.",
+      "version": "onnx-fp32-dml",
+      "model_id": "digit-cnn",
+      "task": "mnist",
+      "device": "dml:0",
+      "runtime": "onnx",
+      "precision": "FP32",
+      "model_bytes": 425564,
+      "model_sha256": "bea946a9dff597bcdbf18efb526301fbe1fb48b1296ac795a92af93b872698b2",
+      "load_ms": 65.33570000101463,
+      "hardware": {
+        "os": "Windows-11-10.0.26300-SP0",
+        "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+        "logical_cpus": 8,
+        "physical_cpus": 4,
+        "ram_bytes": 25439199232,
+        "python": "3.14.0 (tags/v3.14.0:ebf955d, Oct  7 2025, 10:15:03) [MSC v.1944 64 bit (AMD64)]"
+      },
+      "config": {
+        "concurrency": 10,
+        "max_batch": 8,
+        "max_wait_ms": 5,
+        "warmup_seconds": 1,
+        "duration_seconds": 2,
+        "workers": 1,
+        "seed": "fixed first 256 MNIST held-out inputs"
+      },
+      "wall_seconds": 2.002128199999788,
+      "success": 3104,
+      "failed": 0,
+      "error_counts": {},
+      "throughput": 1550.3502722754358,
+      "success_rate": 1.0,
+      "raw_truncated": false,
+      "raw_samples": 3104,
+      "client_ms": {
+        "p50": 6.390649999957532,
+        "p90": 9.001880000141684,
+        "p95": 9.540025000205787,
+        "p99": 10.882655999357665,
+        "mean": 6.442273260323493,
+        "min": 3.941799999665818,
+        "max": 13.591200000519166
+      },
+      "queue_ms": {
+        "p50": 0.8367499995074468,
+        "p90": 5.069299999377108,
+        "p95": 5.37678499968024,
+        "p99": 5.950647000427112,
+        "mean": 1.7454655605712743,
+        "min": 0.1322999996773433,
+        "max": 7.560599999123951
+      },
+      "execution_ms": {
+        "p50": 4.046000000016647,
+        "p90": 5.368299998735893,
+        "p95": 5.623199998808559,
+        "p99": 7.235433001405873,
+        "mean": 4.169720038698729,
+        "min": 0.9821000003285008,
+        "max": 7.472200000847806
+      },
+      "actual_batch_size": {
+        "p50": 8.0,
+        "p90": 8.0,
+        "p95": 8.0,
+        "p99": 8.0,
+        "mean": 7.56701030927835,
+        "min": 2,
+        "max": 8
+      },
+      "cpu_percent_of_one_core": 102.23496177718373,
+      "rss_before": 523137024,
+      "rss_peak_sampled": 523137024
+    },
+    {
+      "status": "complete",
+      "scope": "Direct asynchronous engine client latency, including admission, queue and output mapping; excludes HTTP serialization. Fresh in-memory registry and independent model runtime. CPU/GPU resource contention and input decoding may affect results.",
+      "version": "onnx-fp32",
+      "model_id": "digit-cnn",
+      "task": "mnist",
+      "device": "cpu",
+      "runtime": "onnx",
+      "precision": "FP32",
+      "model_bytes": 425564,
+      "model_sha256": "bea946a9dff597bcdbf18efb526301fbe1fb48b1296ac795a92af93b872698b2",
+      "load_ms": 4.817900000489317,
+      "hardware": {
+        "os": "Windows-11-10.0.26300-SP0",
+        "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+        "logical_cpus": 8,
+        "physical_cpus": 4,
+        "ram_bytes": 25439199232,
+        "python": "3.14.0 (tags/v3.14.0:ebf955d, Oct  7 2025, 10:15:03) [MSC v.1944 64 bit (AMD64)]"
+      },
+      "config": {
+        "concurrency": 10,
+        "max_batch": 8,
+        "max_wait_ms": 5,
+        "warmup_seconds": 1,
+        "duration_seconds": 2,
+        "workers": 1,
+        "seed": "fixed first 256 MNIST held-out inputs"
+      },
+      "wall_seconds": 2.015997900000002,
+      "success": 11970,
+      "failed": 0,
+      "error_counts": {},
+      "throughput": 5937.5061849022695,
+      "success_rate": 1.0,
+      "raw_truncated": false,
+      "raw_samples": 11970,
+      "client_ms": {
+        "p50": 1.577549999637995,
+        "p90": 2.444620000642317,
+        "p95": 2.768300000752788,
+        "p99": 3.2775610003773163,
+        "mean": 1.670485388469962,
+        "min": 0.9039999986271141,
+        "max": 16.543300000193994
+      },
+      "queue_ms": {
+        "p50": 0.37149999934626976,
+        "p90": 1.4897999992172117,
+        "p95": 1.7294099999162424,
+        "p99": 2.111731001150474,
+        "mean": 0.6095976775254055,
+        "min": 0.12109999988751952,
+        "max": 15.637800001059077
+      },
+      "execution_ms": {
+        "p50": 0.6025999991834396,
+        "p90": 0.8946999987529125,
+        "p95": 0.9534999990137294,
+        "p99": 1.1361839996789025,
+        "mean": 0.6367796491477651,
+        "min": 0.36730000101670157,
+        "max": 1.3294999989739154
+      },
+      "actual_batch_size": {
+        "p50": 8.0,
+        "p90": 8.0,
+        "p95": 8.0,
+        "p99": 8.0,
+        "mean": 7.998997493734336,
+        "min": 2,
+        "max": 8
+      },
+      "cpu_percent_of_one_core": 190.6624009876199,
+      "rss_before": 523653120,
+      "rss_peak_sampled": 523665408
+    },
+    {
+      "status": "complete",
+      "scope": "Direct asynchronous engine client latency, including admission, queue and output mapping; excludes HTTP serialization. Fresh in-memory registry and independent model runtime. CPU/GPU resource contention and input decoding may affect results.",
+      "version": "onnx-fp32-dml",
+      "model_id": "digit-cnn",
+      "task": "mnist",
+      "device": "dml:0",
+      "runtime": "onnx",
+      "precision": "FP32",
+      "model_bytes": 425564,
+      "model_sha256": "bea946a9dff597bcdbf18efb526301fbe1fb48b1296ac795a92af93b872698b2",
+      "load_ms": 74.35369999984687,
+      "hardware": {
+        "os": "Windows-11-10.0.26300-SP0",
+        "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+        "logical_cpus": 8,
+        "physical_cpus": 4,
+        "ram_bytes": 25439199232,
+        "python": "3.14.0 (tags/v3.14.0:ebf955d, Oct  7 2025, 10:15:03) [MSC v.1944 64 bit (AMD64)]"
+      },
+      "config": {
+        "concurrency": 10,
+        "max_batch": 8,
+        "max_wait_ms": 5,
+        "warmup_seconds": 1,
+        "duration_seconds": 2,
+        "workers": 1,
+        "seed": "fixed first 256 MNIST held-out inputs"
+      },
+      "wall_seconds": 2.013218699999925,
+      "success": 3262,
+      "failed": 0,
+      "error_counts": {},
+      "throughput": 1620.2909301409338,
+      "success_rate": 1.0,
+      "raw_truncated": false,
+      "raw_samples": 3262,
+      "client_ms": {
+        "p50": 5.568249999669206,
+        "p90": 8.927619999667513,
+        "p95": 9.396444999674713,
+        "p99": 10.654473999820766,
+        "mean": 6.141691324360909,
+        "min": 3.7710000015067635,
+        "max": 15.060000001540175
+      },
+      "queue_ms": {
+        "p50": 0.5216499994276091,
+        "p90": 4.84510000096634,
+        "p95": 5.274294998616824,
+        "p99": 5.9598400007780565,
+        "mean": 1.6428282648642065,
+        "min": 0.12889999925391749,
+        "max": 13.018999999985681
+      },
+      "execution_ms": {
+        "p50": 3.7658000001101755,
+        "p90": 5.18509999892558,
+        "p95": 5.597599998509395,
+        "p99": 7.034599999315105,
+        "mean": 3.9789845493502853,
+        "min": 0.9296999996877275,
+        "max": 7.383300000583404
+      },
+      "actual_batch_size": {
+        "p50": 8.0,
+        "p90": 8.0,
+        "p95": 8.0,
+        "p99": 8.0,
+        "mean": 7.724095646842428,
+        "min": 2,
+        "max": 8
+      },
+      "cpu_percent_of_one_core": 100.11952501733047,
+      "rss_before": 526315520,
+      "rss_peak_sampled": 526319616
+    }
+  ],
+  "medians": {
+    "onnx-fp32": {
+      "throughput": 5937.5061849022695,
+      "p95_ms": 2.768300000752788,
+      "success": 36030,
+      "failed": 0
+    },
+    "onnx-fp32-dml": {
+      "throughput": 1620.2909301409338,
+      "p95_ms": 9.396444999674713,
+      "success": 10290,
+      "failed": 0
+    }
+  }
+}

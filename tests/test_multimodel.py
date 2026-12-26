@@ -75,3 +75,15 @@ def test_local_api_reference(tmp_path):
         assert "connect-src 'self'" in r.headers["content-security-policy"]
         spec=c.get("/openapi.json").json()
         assert "/v1/models/{mid}/infer" in spec["paths"] and "/docs" not in spec["paths"]
+
+
+def test_directml_actual_parity():
+    import onnxruntime as ort
+    from inferencex.runtime import OnnxRuntime
+    if "DmlExecutionProvider" not in ort.get_available_providers():pytest.skip("DirectML GPU unavailable")
+    x,_=mnist(False);x=x[:16]
+    path=ROOT/"models"/"digit-cnn-dynamic.onnx"
+    cpu=OnnxRuntime(path);gpu=OnnxRuntime(path,"dml:0")
+    assert gpu.session.get_providers()[0]=="DmlExecutionProvider"
+    assert np.allclose(cpu.infer_batch(x),gpu.infer_batch(x),atol=1e-4,rtol=1e-4)
+    gpu.close();cpu.close()
