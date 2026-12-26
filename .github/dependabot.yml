@@ -8,6 +8,11 @@ updates:
     directory: "/frontend"
     schedule:
       interval: "weekly"
+    groups:
+      vite-toolchain:
+        patterns:
+          - 'vite'
+          - '@vitejs/plugin-react'
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
