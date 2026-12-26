@@ -1,0 +1,68 @@
+"""Optional real-device checks plus CPU-safe API regressions."""
+import asyncio,json
+from pathlib import Path
+import numpy as np
+import pytest
+import torch
+from fastapi.testclient import TestClient
+from inferencex.api import create_app
+from inferencex.artifacts import ROOT,mnist
+from inferencex.runtime import checked_device,TorchRuntime
+from inferencex.registry import Registry,ServiceError
+from inferencex.engine import Engine
+
+def test_explicit_device_no_fallback(monkeypatch):
+    monkeypatch.setattr(torch.cuda,"is_available",lambda:False)
+    with pytest.raises(ValueError,match="unavailable"):
+        checked_device("cuda:0")
+    assert checked_device("cpu").type=="cpu"
+    with pytest.raises(ValueError):checked_device("cuda:9")
+
+def test_typed_payload_validation(tmp_path):
+    with TestClient(create_app(data_dir=tmp_path)) as c:
+        token=json.loads((tmp_path/"tokens.json").read_text())["infer"]
+        h={"Authorization":"Bearer "+token}
+        for body in [{"version":"torch-fp32"},{"version":"torch-fp32","text":"hello","pixels":[0]*784},{"version":"torch-fp32","text":"hello"}]:
+            r=c.post("/v1/models/digit-cnn/infer",json=body,headers=h)
+            assert r.status_code==422,r.text
+
+@pytest.mark.skipif(not torch.cuda.is_available(),reason="CUDA runtime unavailable")
+def test_gpu_digit_actual_parity():
+    x,_=mnist(False);x=x[:32]
+    cpu=TorchRuntime(ROOT/"models"/"digit-cnn.pt")
+    gpu=TorchRuntime(ROOT/"models"/"digit-cnn.pt","cuda:0")
+    assert next(gpu.model.parameters()).is_cuda
+    y=cpu.infer_batch(x);z=gpu.infer_batch(x)
+    assert np.allclose(y,z,atol=2e-4,rtol=2e-4)
+    assert np.array_equal(y.argmax(1),z.argmax(1))
+
+@pytest.mark.asyncio
+async def test_optional_families(tmp_path):
+    import importlib.util
+    reg=Registry(ROOT/"models",tmp_path/"registry.sqlite")
+    models=[m for m in reg.allowed.values() if m.get("task")!="mnist" and (m["device"]=="cpu" or torch.cuda.is_available())]
+    if not models or not importlib.util.find_spec("torchvision"):
+        await reg.close();pytest.skip("Optional model pack unavailable")
+    import base64,io
+    from PIL import Image
+    f=io.BytesIO();Image.new("RGB",(256,256),(120,130,140)).save(f,format="JPEG")
+    jpg=base64.b64encode(f.getvalue()).decode()
+    e=Engine(reg,max_batch=4,max_wait_ms=12);await e.start()
+    try:
+        for m in models:
+            key=(m["id"],m["version"])
+            await reg.register(*key);await reg.load(*key)
+            payload={"text":"This film was absolutely wonderful."} if m["task"]=="sentiment" else {"image":jpg}
+            result=await asyncio.gather(*(e.infer(*key,payload,10000) for _ in range(2)))
+            assert all(x["device"]==m["device"] and x["task"]==m["task"] for x in result)
+            for r in result:
+                if m["task"]=="object-detection":assert isinstance(r["output"]["detections"],list)
+                else:assert 0<=r["output"]["confidence"]<=1 and r["output"]["label"]
+            if m["task"]=="sentiment":
+                assert all(r["output"]["label"]=="POSITIVE" for r in result)
+            with pytest.raises(ServiceError) as exc:await e.infer(*key,{"image":"invalid","text":""},10000)
+            assert exc.value.code==422
+            await reg.unload(*key)
+        assert all(m["leases"]==0 for m in await reg.list())
+    finally:
+        await e.close();await reg.close()

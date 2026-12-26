@@ -17,3 +17,5 @@ frontend/dist/
 benchmarks/*-r*.json
 benchmarks/*-r*.csv
 frontend/*.tsbuildinfo
+
+.venv-gpu/

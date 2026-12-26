@@ -11,10 +11,11 @@ from fastapi import FastAPI,Request,Depends,HTTPException
 from fastapi.responses import JSONResponse,HTMLResponse,PlainTextResponse,Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel,Field,conlist
+from pydantic import BaseModel,Field,conlist,model_validator
 from .artifacts import ROOT,mnist
 from .registry import Registry,ServiceError
 from .engine import Engine
+from .runtime import device_status
 from .benchmark import run_benchmark,csv_text
 from . import __version__
 
@@ -23,9 +24,18 @@ class Version(BaseModel):
 class Register(Version):
     model_id:str=Field(min_length=1,max_length=50)
 class Infer(Version):
-    pixels:Annotated[list[float],Field(min_length=784,max_length=784)]
+    pixels:Annotated[list[float],Field(min_length=784,max_length=784)]|None=None
+    image:Annotated[str,Field(min_length=8,max_length=120000)]|None=None
+    text:Annotated[str,Field(min_length=1,max_length=1000)]|None=None
+    @model_validator(mode="after")
+    def one_input(self):
+        if sum(x is not None for x in (self.pixels,self.image,self.text))!=1:raise ValueError("Exactly one input payload is required")
+        return self
+    def payload(self):
+        return self.pixels if self.pixels is not None else {"image":self.image} if self.image is not None else {"text":self.text}
     timeout_ms:int=Field(default=5000,ge=1,le=30000)
 class Bench(Version):
+    model_id:str=Field(default="digit-cnn",min_length=1,max_length=50)
     concurrency:int=Field(default=10,ge=1,le=100)
     batch_size:int=Field(default=8,ge=1,le=32)
     duration:float=Field(default=3,ge=.2,le=30)
@@ -117,7 +127,7 @@ def create_app(root=ROOT,data_dir=None,auto_load=True,allow_local_ui=True):
     @app.exception_handler(HTTPException)
     async def http_error(req,exc):return JSONResponse({"error":str(exc.detail)},status_code=exc.status_code)
     @app.get("/health")
-    async def health():return {"status":"ok","version":__version__}
+    async def health():return {"status":"ok","version":__version__,"cuda_available":torch.cuda.is_available()}
     @app.get("/ready")
     async def ready():
         ok=any(x["state"]=="ready" for x in await app.state.reg.list());return JSONResponse({"ready":ok},status_code=200 if ok else 503)
@@ -133,7 +143,7 @@ def create_app(root=ROOT,data_dir=None,auto_load=True,allow_local_ui=True):
     async def remove(mid:str,version:str):await app.state.reg.remove(mid,version);return {"removed":True}
     @app.post("/v1/models/{mid}/infer",dependencies=[Depends(authenticated)])
     async def infer(mid:str,v:Infer,req:Request):
-        work=asyncio.create_task(app.state.engine.infer(mid,v.version,v.pixels,v.timeout_ms))
+        work=asyncio.create_task(app.state.engine.infer(mid,v.version,v.payload(),v.timeout_ms))
         try:
             while not work.done():
                 if await req.is_disconnected():work.cancel();raise HTTPException(499,"Client disconnected")
@@ -155,7 +165,7 @@ def create_app(root=ROOT,data_dir=None,auto_load=True,allow_local_ui=True):
     @app.get("/v1/system/resources",dependencies=[Depends(admin)])
     async def resources():
         m=psutil.virtual_memory();p=psutil.Process()
-        return {"cpu_percent":psutil.cpu_percent(interval=None),"cpu_logical":psutil.cpu_count(),"cpu_physical":psutil.cpu_count(logical=False),"ram_total":m.total,"ram_used":m.used,"process_rss":p.memory_info().rss,"gpu_provider":None,"gpu_utilization":None,"queue":len(app.state.engine.queue),"queue_capacity":app.state.engine.max_queue}
+        return {"cpu_percent":psutil.cpu_percent(interval=None),"cpu_logical":psutil.cpu_count(),"cpu_physical":psutil.cpu_count(logical=False),"ram_total":m.total,"ram_used":m.used,"process_rss":p.memory_info().rss,**device_status(),"queue":len(app.state.engine.queue),"queue_capacity":app.state.engine.max_queue}
     @app.get("/v1/logs",dependencies=[Depends(admin)])
     async def logs():return list(reversed(app.state.engine.logs))
     @app.get("/v1/sample",dependencies=[Depends(authenticated)])
@@ -168,13 +178,13 @@ def create_app(root=ROOT,data_dir=None,auto_load=True,allow_local_ui=True):
     @app.post("/v1/benchmarks",dependencies=[Depends(admin)])
     async def benchmark(v:Bench):
         if any(j["status"]=="running" for j in jobs.values()) or any(j["status"]=="running" for j in optjobs.values()):raise HTTPException(409,"One resource-intensive job at a time")
-        if ("digit-cnn",v.version) not in app.state.reg.allowed:raise HTTPException(400,"Unknown trusted model version")
+        if (v.model_id,v.version) not in app.state.reg.allowed:raise HTTPException(400,"Unknown trusted model version")
         if app.state.reg.db.execute("SELECT COUNT(*) FROM benchmarks").fetchone()[0]>=100:raise HTTPException(409,"100 saved reports reached; export before managing local history")
         if len(jobs)>=130:raise HTTPException(409,"Job history cap reached; restart local service")
         bid=uuid.uuid4().hex;j={"id":bid,"status":"running","progress":0,"config":v.model_dump(),"cancel":asyncio.Event()};jobs[bid]=j
         async def run():
             try:
-                report=await run_benchmark(root,v.version,v.concurrency,v.batch_size,v.duration,v.warmup,v.max_wait_ms,j["cancel"],lambda pct:j.update(progress=pct))
+                report=await run_benchmark(root,v.version,v.concurrency,v.batch_size,v.duration,v.warmup,v.max_wait_ms,j["cancel"],lambda pct:j.update(progress=pct),model_id=v.model_id)
                 j.update(status=report["status"],progress=100,report={k:r for k,r in report.items() if k!="raw"})
                 app.state.reg.db.execute("INSERT INTO benchmarks VALUES(?,?)",(bid,json.dumps(report)));app.state.reg.db.commit()
             except Exception:j.update(status="failed",error="Benchmark execution failed; check artifact or runtime")

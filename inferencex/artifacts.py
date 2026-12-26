@@ -30,7 +30,11 @@ def manifest(root=ROOT):
     for version,runtime,precision,file in [("torch-fp32","pytorch","FP32","digit-cnn.pt"),("onnx-fp32","onnx","FP32","digit-cnn-dynamic.onnx"),("onnx-int8","onnx","INT8","digit-cnn-dynamic-int8.onnx")]:
         p=m/file
         if p.is_file():records.append({"id":"digit-cnn","version":version,"runtime":runtime,"precision":precision,"artifact":file,"sha256":digest(p),"size_bytes":p.stat().st_size,"device":"cpu","shape":[1,28,28],"task":"mnist"})
-    (m/"manifest.json").write_text(json.dumps(records,indent=2),encoding="utf-8")
+    manifest_path=m/"manifest.json"
+    if manifest_path.exists():
+        extra=[r for r in json.loads(manifest_path.read_text(encoding="utf-8")) if r.get("id")!="digit-cnn"]
+        records.extend(extra)
+    manifest_path.write_text(json.dumps(records,indent=2),encoding="utf-8")
     return records
 
 def optimize(root=ROOT):

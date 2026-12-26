@@ -2,7 +2,7 @@
 
 **Run smarter. Respond faster. Scale efficiently.**
 
-A local-first CPU inference engine built by **Sourish Saha** ([sourish-codes](https://github.com/sourish-codes)). The project independently implements version-aware scheduling, bounded dynamic batching, admission/backpressure, deadlines, cancellation, model lifecycle, and measurement. PyTorch/ONNX Runtime perform actual tensor computation, not the scheduling logic.
+A local-first inference engine with a CPU baseline and optional GPU/model pack built by **Sourish Saha** ([sourish-codes](https://github.com/sourish-codes)). The project independently implements version-aware scheduling, bounded dynamic batching, admission/backpressure, deadlines, cancellation, model lifecycle, and measurement. PyTorch/ONNX Runtime perform actual tensor computation, not the scheduling logic.
 
 ## Architecture
 
@@ -13,7 +13,7 @@ flowchart LR
   Registry --> Queue[Bounded FIFO + leases]
   Queue --> Batch[Size/time compatible batching]
   Batch --> Worker[Bounded off-loop worker]
-  Worker --> Runtime[PyTorch or ONNX CPU]
+  Worker --> Runtime[PyTorch CPU or CUDA / ONNX CPU]
   Runtime --> Response[Map outputs / complete futures]
   Queue --> Telemetry[Metrics and structured events]
   Runtime --> Telemetry
@@ -23,7 +23,7 @@ See [architecture](docs/architecture.md), [scheduling](docs/scheduling.md), [ben
 
 ## Verified Windows results (26 Dec 2026)
 
-AMD Ryzen 5 7235HS (4 cores / 8 logical), 23.7 GiB RAM; Python 3.14.0, PyTorch CPU 2.16.0, ONNX Runtime 1.32.0. RTX 3050 is present but GPU inference is not implemented. The first **18 CPU benchmark trials** (2-second measured and 0.5-second warmup, 3 repeats per condition) processed **121,984 successes / 0 failures**. These are short **direct-engine** tests, not HTTP, GPU, production, or guaranteed service capacity.
+AMD Ryzen 5 7235HS (4 cores / 8 logical), 23.7 GiB RAM; Python 3.14.0, PyTorch CPU 2.16.0, ONNX Runtime 1.32.0. RTX 3050 is present; the historical CPU figures below do not measure GPU performance. See the optional model-pack guide for current device support and verification. The first **18 CPU benchmark trials** (2-second measured and 0.5-second warmup, 3 repeats per condition) processed **121,984 successes / 0 failures**. These are short **direct-engine** tests, not HTTP, GPU, production, or guaranteed service capacity.
 
 | Runtime | Max batch | Clients | Median req/s | Median P95 |
 |---|---:|---:|---:|---:|
@@ -99,3 +99,7 @@ HTTP smoke: 200/200 requests succeeded with 238.19 req/s and P95 70.84 ms (see b
 License: MIT for original code only; separate model/data terms apply.
 
 Author: Sourish Saha • GitHub: sourish-codes.
+
+## Optional CUDA and multi-model pack
+
+The CPU baseline remains the default dependency set. The optional model pack adds explicit PyTorch CUDA versions for MNIST, pretrained ResNet-18/MobileNetV3 image classification, SSDLite320 object detection and DistilBERT sentiment analysis; see [setup, limits and verification](docs/multi-model.md). GPU execution must be verified on the target hardware; no silent CPU fallback is permitted.

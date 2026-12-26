@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio,json,sqlite3,time
 from dataclasses import dataclass
 from pathlib import Path
-from .runtime import digest,load_runtime
+from .runtime import digest,load_runtime,warm_input
 import numpy as np
 
 class ServiceError(Exception):
@@ -35,9 +35,13 @@ class Registry:
         self.allowed={(m["id"],m["version"]):m for m in values}
     def approved_path(self,m):
         p=self.root/m["artifact"]
-        if p.name!=m["artifact"] or p.is_symlink() or p.resolve().parent!=self.root or not p.is_file() or p.stat().st_size>256*1024*1024:
+        if p.name!=m["artifact"] or p.is_symlink() or p.resolve().parent!=self.root or not p.is_file() or p.stat().st_size>320*1024*1024:
             raise ServiceError(400,"Artifact outside approved store or invalid")
         if digest(p)!=m["sha256"]:raise ServiceError(409,"Artifact checksum mismatch")
+        for side in m.get("sidecars",[]):
+            q=self.root/side["artifact"]
+            if q.name!=side["artifact"] or q.is_symlink() or q.resolve().parent!=self.root or not q.is_file() or q.stat().st_size>8*1024*1024 or digest(q)!=side["sha256"]:
+                raise ServiceError(409,"Sidecar validation failed")
         return p
     async def register(self,mid,version):
         async with self.lock:
@@ -61,14 +65,18 @@ class Registry:
         async with self.condition:
             item=self.get(mid,version)
             if item.state=="ready":return self.describe(item)
+            if item.meta.get("device","cpu").startswith("cuda"):
+                from .runtime import checked_device
+                try:checked_device(item.meta["device"])
+                except ValueError as e:raise ServiceError(409,str(e))
             if item.state in {"loading","draining"}:raise ServiceError(409,"Model lifecycle busy")
             if sum(x.state in {"ready","loading","draining"} for x in self.items.values())>=3:raise ServiceError(503,"Loaded model cap reached")
             item.state="loading";item.error=None
         rt=None
         try:
             def initialize():
-                p=self.approved_path(item.meta);r=load_runtime(item.meta["runtime"],p)
-                try:r.infer_batch(np.zeros((2,1,28,28),np.float32))
+                p=self.approved_path(item.meta);r=load_runtime(item.meta["runtime"],p,item.meta)
+                try:r.infer_batch(warm_input(item.meta))
                 except Exception: r.close();raise
                 return r
             start=time.perf_counter();rt=await asyncio.to_thread(initialize)

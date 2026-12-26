@@ -72,3 +72,5 @@ body{font-family:Inter,"Segoe UI",Arial,sans-serif;line-height:1.5}
 .proof .track .best{background:#a14d36}
 .proof .track:not(:last-child) span:not(.best){background:#a69c78}
 .arch-node.selected{background:#f2e1d9;border-color:#d4a797}
+
+.playground-modes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.family-image{display:grid;justify-items:start;gap:12px;margin:18px 0}.family-image img{max-width:min(100%,320px);max-height:320px;object-fit:contain;border-radius:14px;border:1px solid var(--line)}

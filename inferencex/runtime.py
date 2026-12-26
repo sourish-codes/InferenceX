@@ -32,12 +32,13 @@ def tensor(pixels) -> np.ndarray:
 
 class TorchRuntime:
     runtime="pytorch"
-    def __init__(self,path):
+    def __init__(self,path,device="cpu"):
+        self.device=checked_device(device)
         self.model=DigitCNN()
         self.model.load_state_dict(torch.load(path,map_location="cpu",weights_only=True),strict=True)
-        self.model.eval()
+        self.model.to(self.device).eval()
     def infer_batch(self,x):
-        with torch.inference_mode(): return self.model(torch.from_numpy(x)).numpy()
+        with torch.inference_mode(): return self.model(torch.from_numpy(x).to(self.device)).detach().cpu().numpy()
     def close(self): self.model=None
 
 class OnnxRuntime:
@@ -62,10 +63,52 @@ class OnnxRuntime:
     def infer_batch(self,x): return self.session.run([self.output],{self.input:x})[0]
     def close(self): self.session=None
 
-def load_runtime(runtime,path):
-    if runtime=="pytorch": return TorchRuntime(path)
-    if runtime=="onnx": return OnnxRuntime(path)
-    raise ValueError("Unsupported runtime")
+def checked_device(device):
+    if device == "cpu": return torch.device("cpu")
+    if device == "cuda:0" and torch.cuda.is_available():
+        return torch.device(device)
+    raise ValueError("Requested device is unavailable; no silent fallback")
+
+def load_runtime(runtime,path,meta=None):
+    meta=meta or {}
+    device=meta.get("device","cpu")
+    task=meta.get("task","mnist")
+    if task!="mnist":
+        if runtime!="pytorch": raise ValueError("Unsupported task runtime")
+        from .families import FamilyRuntime
+        return FamilyRuntime(path,meta)
+    if runtime=="pytorch": return TorchRuntime(path,device)
+    if runtime=="onnx" and device=="cpu": return OnnxRuntime(path)
+    raise ValueError("Unsupported runtime/device")
+
+def warm_input(meta):
+    task=meta.get("task","mnist")
+    shape=meta.get("shape",[1,28,28])
+    if task=="sentiment":
+        a=np.zeros((2,*shape),dtype=np.int64);a[:,0,0]=101;a[:,1,0]=1
+        return a
+    return np.zeros((2,*shape),np.float32)
+
+def prepare_request(meta,payload,runtime=None):
+    task=meta.get("task","mnist")
+    if task=="mnist":
+        return tensor(payload)
+    if not isinstance(payload,dict): raise ValueError("Use a typed input object for this model")
+    if runtime is None: raise ValueError("Model not ready")
+    return runtime.prepare(payload)
+
+def batch_outputs(runtime,x):
+    if hasattr(runtime,"predict_batch"): return runtime.predict_batch(x)
+    return predictions(runtime.infer_batch(x))
+
+def device_status():
+    if not torch.cuda.is_available(): return {"gpu_provider":None,"gpu_utilization":None,"gpu_memory_total":None,"gpu_memory_free":None,"gpu_allocated":None}
+    try:
+        free,total=torch.cuda.mem_get_info(0)
+        return {"gpu_provider":"CUDA / "+torch.cuda.get_device_name(0),"gpu_utilization":None,"gpu_memory_total":total,"gpu_memory_free":free,"gpu_allocated":torch.cuda.memory_allocated(0)}
+    except RuntimeError:
+        return {"gpu_provider":"CUDA detected; memory query failed","gpu_utilization":None,"gpu_memory_total":None,"gpu_memory_free":None,"gpu_allocated":None}
+
 
 def predictions(logits):
     logits=np.asarray(logits,dtype=np.float32)

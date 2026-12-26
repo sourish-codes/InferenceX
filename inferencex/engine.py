@@ -4,7 +4,7 @@ import asyncio, time, uuid
 from collections import deque, OrderedDict, Counter
 from dataclasses import dataclass
 import numpy as np
-from .runtime import predictions,tensor
+from .runtime import batch_outputs,prepare_request,tensor
 from .registry import ServiceError
 
 TERMINAL={"completed","failed","cancelled","timed_out","rejected"}
@@ -23,7 +23,7 @@ class Engine:
     def __init__(self,registry,max_queue=128,max_batch=8,max_wait_ms=5,history_limit=1000):
         if not 1<=max_queue<=512 or not 1<=max_batch<=32 or not 0<=max_wait_ms<=100:raise ValueError("Invalid scheduler capacity")
         self.registry=registry;self.max_queue=max_queue;self.max_batch=max_batch;self.wait=max_wait_ms/1000
-        self.condition=asyncio.Condition();self.queue=deque();self.running=0;self.accepting=True
+        self.condition=asyncio.Condition();self.queue=deque();self.running=0;self.preparing=0;self.accepting=True
         self.active={};self.rows=OrderedDict();self.history_limit=history_limit;self.counts=Counter();self.samples=deque(maxlen=2000);self.logs=deque(maxlen=500);self.batches=deque(maxlen=300);self.started=time.monotonic();self.worker=None
     async def start(self):
         if self.worker is None:self.worker=asyncio.create_task(self._worker())
@@ -41,8 +41,11 @@ class Engine:
         if self.record(r.row,state,code):
             if not r.future.done():r.future.set_result((state,result,code))
     async def infer(self,mid,version,pixels,timeout_ms=5000):
-        try:a=tensor(pixels)
-        except (ValueError,TypeError,OverflowError) as e:raise ServiceError(422,str(e))
+        # Validate legacy numeric digit input before admission; typed tasks use their loaded adapter.
+        a=None
+        if not isinstance(pixels,dict):
+            try:a=tensor(pixels)
+            except (ValueError,TypeError,OverflowError) as e:raise ServiceError(422,str(e))
         if not 1<=timeout_ms<=30000:raise ServiceError(422,"Deadline out of range")
         now=time.monotonic();rid=uuid.uuid4().hex;row={"id":rid,"model":mid,"version":version,"state":"received","_start":now,"created_at":time.time(),"queue_ms":None,"execution_ms":None,"batch_size":None,"batch_id":None}
         self.rows[rid]=row;self.counts["received"]+=1
@@ -54,6 +57,25 @@ class Engine:
         self.record(row,"validated")
         try:item=await self.registry.acquire(mid,version)
         except ServiceError as e:self.record(row,"rejected","model_not_ready");raise
+        try:
+            if a is None:
+                async with self.condition:
+                    if not self.accepting or self.preparing+len(self.queue)>=self.max_queue or self.preparing>=8:
+                        raise ServiceError(429,"Preprocessing capacity reached")
+                    self.preparing+=1
+                try:
+                    a=await asyncio.to_thread(prepare_request,item.meta,pixels,item.runtime)
+                finally:
+                    async with self.condition:self.preparing-=1
+            elif item.meta.get("task","mnist")!="mnist":
+                raise ValueError("Use a typed input object for this model")
+        except ServiceError:
+            self.record(row,"rejected","preprocessing_capacity");await self.registry.release(item);raise
+        except (ValueError,TypeError,OverflowError) as e:
+            self.record(row,"rejected","input_validation");await self.registry.release(item);raise ServiceError(422,str(e))
+        except BaseException:
+            self.record(row,"cancelled","preprocessing_cancelled");await self.registry.release(item);raise
+        row["device"]=item.meta["device"];row["task"]=item.meta.get("task","mnist")
         fut=asyncio.get_running_loop().create_future();key=(mid,version,item.meta["runtime"],item.meta["device"],a.shape,str(a.dtype));r=Request(rid,item,a,key,now,now+timeout_ms/1000,fut,row)
         admitted=False
         try:
@@ -64,7 +86,7 @@ class Engine:
             try:state,out,error=await asyncio.wait_for(asyncio.shield(fut),max(0,r.deadline-time.monotonic()))
             except TimeoutError:
                 self.finish(r,"timed_out","deadline");raise ServiceError(504,"Request deadline exceeded")
-            if state=="completed":return {"request_id":rid,"model_id":mid,"model_version":version,"output":out,**{k:row[k] for k in ("queue_ms","execution_ms","total_ms","batch_id","batch_size")}}
+            if state=="completed":return {"request_id":rid,"model_id":mid,"model_version":version,"output":out,"device":item.meta["device"],"task":item.meta.get("task","mnist"),**{k:row[k] for k in ("queue_ms","execution_ms","total_ms","batch_id","batch_size")}}
             raise ServiceError(504 if state=="timed_out" else 409 if state=="cancelled" else 503,error or state)
         except asyncio.CancelledError:
             self.finish(r,"cancelled","client_cancelled");raise
@@ -117,7 +139,7 @@ class Engine:
                 self.record(r.row,"batched");self.record(r.row,"executing")
             try:
                 def execute():
-                    x=np.stack([r.pixels for r in batch]);out=batch[0].item.runtime.infer_batch(x);return predictions(out)
+                    x=np.stack([r.pixels for r in batch]);return batch_outputs(batch[0].item.runtime,x)
                 result=await asyncio.to_thread(execute)
                 elapsed=(time.monotonic()-stamp)*1000
                 if len(result)!=len(batch):raise RuntimeError("Output count mismatch")
