@@ -1,0 +1,2 @@
+# Dynamic batching
+See scheduling.md. Each compatible batch amortizes native call overhead, may improve parallel math, but adds queue latency. Compare max size 1 (disabled aggregation) versus 8 using the exact same weights, CPU and concurrency. Actual mean batch sizes roughly 8 in the 10-client batch-8 runs. Benchmarks are short local experiments; compare actual data rather than asserting universal gains. Variable-length NLP bucketing and continuous LLM batching are future work.

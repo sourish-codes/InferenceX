@@ -1,0 +1,39 @@
+{
+  "scope": "10,000 official held-out MNIST test samples; 256 training-only samples for calibration; CPU 2 intra-op threads; batch-64 quality/throughput, 500 warm batch-1 latency calls; no HTTP overhead",
+  "results": [
+    {
+      "version": "torch-fp32",
+      "accuracy": 0.9829,
+      "agreement_with_torch": 1.0,
+      "max_abs_logit_difference": 0.0,
+      "size_bytes": 427305,
+      "sha256": "342a4ccb0b4874c03484ad4af152b27198a5d6f096aa9a035c1f1b1b2a995612",
+      "warm_batch1_p50_ms": 0.24250000001302396,
+      "warm_batch1_p95_ms": 0.4154050001261565,
+      "batch64_samples_per_second": 9660.532743606265
+    },
+    {
+      "version": "onnx-fp32",
+      "accuracy": 0.9829,
+      "agreement_with_torch": 1.0,
+      "max_abs_logit_difference": 5.7220458984375e-06,
+      "size_bytes": 425564,
+      "sha256": "bea946a9dff597bcdbf18efb526301fbe1fb48b1296ac795a92af93b872698b2",
+      "warm_batch1_p50_ms": 0.04089999993084348,
+      "warm_batch1_p95_ms": 0.06322499968973713,
+      "batch64_samples_per_second": 60718.702999854446
+    },
+    {
+      "version": "onnx-int8",
+      "accuracy": 0.9811,
+      "agreement_with_torch": 0.9953,
+      "max_abs_logit_difference": 4.206399917602539,
+      "size_bytes": 117856,
+      "sha256": "8743a95b3292451a06b4786e6c8ef66541459a681eff9cada2e500b59a29ceff",
+      "warm_batch1_p50_ms": 0.08670000011079537,
+      "warm_batch1_p95_ms": 0.1756050001404219,
+      "batch64_samples_per_second": 19420.175698216706
+    }
+  ],
+  "torch": "2.16.0+cpu"
+}

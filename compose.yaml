@@ -1,0 +1,17 @@
+services:
+  inferencex:
+    build: .
+    ports:
+      - "127.0.0.1:8008:8008"
+    volumes:
+      - ./models:/app/models:ro
+      - ./data:/app/data:ro
+      - inferencex-state:/app/.inferencex
+    environment:
+      OMP_NUM_THREADS: "2"
+    stop_grace_period: 40s
+    read_only: true
+    tmpfs:
+      - /tmp
+volumes:
+  inferencex-state:

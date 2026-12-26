@@ -1,0 +1,101 @@
+# InferenceX
+
+**Run smarter. Respond faster. Scale efficiently.**
+
+A local-first CPU inference engine built by **Sourish Saha** ([sourish-codes](https://github.com/sourish-codes)). The project independently implements version-aware scheduling, bounded dynamic batching, admission/backpressure, deadlines, cancellation, model lifecycle, and measurement. PyTorch/ONNX Runtime perform actual tensor computation, not the scheduling logic.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Client --> Gateway[Typed FastAPI and role checks]
+  Gateway --> Registry[Exact model version / SQLite]
+  Registry --> Queue[Bounded FIFO + leases]
+  Queue --> Batch[Size/time compatible batching]
+  Batch --> Worker[Bounded off-loop worker]
+  Worker --> Runtime[PyTorch or ONNX CPU]
+  Runtime --> Response[Map outputs / complete futures]
+  Queue --> Telemetry[Metrics and structured events]
+  Runtime --> Telemetry
+```
+
+See [architecture](docs/architecture.md), [scheduling](docs/scheduling.md), [benchmarks](docs/benchmarking.md), [security](SECURITY.md), and [interview guide](docs/interview-guide.md). The React + TypeScript dashboard provides real model management, drawing/held-out-sample playground, optimization, benchmark jobs and export, request monitor, resources, logs and documentation.
+
+## Verified Windows results (26 Dec 2026)
+
+AMD Ryzen 5 7235HS (4 cores / 8 logical), 23.7 GiB RAM; Python 3.14.0, PyTorch CPU 2.16.0, ONNX Runtime 1.32.0. RTX 3050 is present but GPU inference is not implemented. The first **18 CPU benchmark trials** (2-second measured and 0.5-second warmup, 3 repeats per condition) processed **121,984 successes / 0 failures**. These are short **direct-engine** tests, not HTTP, GPU, production, or guaranteed service capacity.
+
+| Runtime | Max batch | Clients | Median req/s | Median P95 |
+|---|---:|---:|---:|---:|
+| PyTorch FP32 | 1 | 10 | 827.29 | 13.87 ms |
+| PyTorch FP32 | 8 | 10 | 2,358.00 | 6.58 ms |
+| ONNX FP32 | 1 | 10 | 1,754.97 | 6.77 ms |
+| ONNX FP32 | 8 | 10 | 5,814.67 | 2.81 ms |
+| ONNX INT8 | 8 | 10 | 4,164.23 | 3.89 ms |
+| ONNX FP32 | 8 | 50 | 5,386.28 | 11.40 ms |
+
+PyTorch batch-8 throughput improved 2.85×, with lower P95 on this workload. ONNX FP32 at batch 8 was 3.31× the same-runtime batch-1 baseline. INT8 was smaller but slower than ONNX FP32 here. Higher concurrency increased latency. No improvement is promised on other models/machines. [Summary data](benchmarks/windows-sweep-summary.json); local raw JSON/CSV reports are retained, reproducible with `scripts/windows_sweep.py`.
+
+| Model | Held-out MNIST accuracy | Artifact | Warm batch-1 p95 |
+|---|---:|---:|---:|
+| PyTorch FP32 | 98.29% | 427,305 B | 0.415 ms |
+| ONNX FP32 | 98.29% | 425,564 B | 0.063 ms |
+| ONNX INT8 QDQ | 98.11% | 117,856 B | 0.176 ms |
+
+10,000 official held-out test examples; 256 calibration examples drawn only from training data (seed 2026); 2 CPU threads. FP32 output max absolute logit difference 5.72e-6. INT8 reduces size **72.4%** relative to original PyTorch artifact at 0.18 percentage point accuracy loss. Latency above is warm direct runtime, not HTTP or scheduling. [Optimization evidence](benchmarks/optimization.json). Legacy ONNX exporter chosen to verify dynamic batch axes; exporter deprecation is documented.
+
+## Quick start
+
+Windows PowerShell (Python 3.14, Node 24). For a fresh checkout:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch==2.16.0+cpu --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+$env:PYTHONPATH='.'
+.\.venv\Scripts\python.exe scripts/prepare_models.py
+cd frontend
+npm ci
+npm run build
+cd ..
+.\.venv\Scripts\python.exe -m inferencex.api --port 8008
+```
+
+Open http://127.0.0.1:8008/ for the workspace. API docs at /docs. Models, data, runtime state and tokens excluded from Git. The preparation script uses a fixed approved MNIST mirror and verifies reference file checksums; trains architecture from scratch if weights absent, then exports FP32 and calibrated INT8. Fresh training scores vary; the reported Windows results are for the owner's existing VisionEdge-trained weights, not a promise for new training. Source data attribution: Yann LeCun, Corinna Cortes, Christopher J.C. Burges, [MNIST mirror](https://github.com/cvdfoundation/mnist). Artifacts/datasets remain local; verify separate distribution terms before redistribution. The software does not need other projects at runtime.
+
+### API
+
+```python
+import json, pathlib, httpx
+token = json.loads(pathlib.Path(".inferencex/tokens.json").read_text())["infer"]
+headers = {"Authorization": f"Bearer {token}"}
+base = "http://127.0.0.1:8008"
+sample=httpx.get(base+"/v1/sample?index=0",headers=headers).json()
+result=httpx.post(base+"/v1/models/digit-cnn/infer",headers=headers,json={"version":"torch-fp32","pixels":sample["pixels"],"timeout_ms":5000})
+print(result.json())
+```
+
+Admin token for lifecycle/monitoring/jobs. Trusted local browser uses a same-origin HttpOnly session; do not publicly expose. Disable the convenience UI session with `--no-local-ui` for API-only testing. Tokens generated into ignored local state, or set environment variables. API validates exact version and normalized 784 pixels. Outputs include probabilities, predicted class, queue/execution/total ms, batch ID and actual batch size.
+
+### Reproducible benchmarking
+
+```powershell
+.\.venv\Scripts\python.exe -m inferencex.benchmark --version torch-fp32 --batch 1 --concurrency 10 --duration 3 --output benchmarks/b1.json
+.\.venv\Scripts\python.exe -m inferencex.benchmark --version torch-fp32 --batch 8 --concurrency 10 --duration 3 --output benchmarks/b8.json
+.\.venv\Scripts\python.exe -m coverage run -m pytest -q
+.\.venv\Scripts\python.exe -m coverage report -m
+```
+
+The browser benchmark creates a fresh isolated registry/runtime and separate scheduler; reports can be exported JSON/CSV. Direct engine client latency excludes HTTP encoding. Actual request monitor shows HTTP-serving engine work only; benchmark jobs do not inflate live serving metrics.
+
+## Deployment and safety
+
+Dockerfile/Compose use a CPU runtime with a non-root container, local host-only port publication, read-only model/data mounts, metadata volume, healthcheck and graceful stop timeout. See [deployment](docs/deployment.md). CI workflow is configured; remote CI has not been run because this repo has not been published. Local tests and type-check/build evidence are documented in [verification](docs/verification.md). Always review dependencies and third-party license terms before public release.
+
+**Limitations:** single-process CPU engine, one scheduler worker, fixed MNIST digit classifier with three real runtime/precision versions. ResNet/MobileNet, DistilBERT, object detection, arbitrary model uploads, GPU execution, distributed workers, priority scheduling, adaptive/continuous batching and LLM KV cache deferred. No audited production isolation, multi-tenant auth or public deployment. Timeouts do not preempt already executing native calls. The local session grants admin on trusted localhost; no public exposure. Direct runtime benchmarks measured on one laptop, not production capacity. No fake metrics, paid APIs or model downloads at startup.
+
+HTTP smoke: 200/200 requests succeeded with 238.19 req/s and P95 70.84 ms (see benchmarks/windows-http-smoke.json). Docker non-root container readiness and real prediction verified. 18 automated tests passed; core scheduler branch coverage 90%, registry 87%, runtime 92%. Whole package 79%. Remote GitHub CI not run.
+
+License: MIT for original code only; separate model/data terms apply.
+
+Author: Sourish Saha • GitHub: sourish-codes.

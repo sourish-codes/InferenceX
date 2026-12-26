@@ -1,0 +1,12 @@
+.venv
+.git
+.inferencex
+.env
+__pycache__
+.pytest_cache
+frontend/node_modules
+frontend/dist
+data
+models
+benchmarks/*.csv
+benchmarks/*-r*.json
