@@ -1,0 +1,19 @@
+{
+  "source": "Official TorchVision dog1 example image",
+  "device": "cpu",
+  "model": "ssdlite320-fp32-cpu",
+  "detections": [
+    {
+      "label": "dog",
+      "class": 18,
+      "confidence": 0.9410200119018555,
+      "box": [
+        0.4347725808620453,
+        0.33108392357826233,
+        0.8211759328842163,
+        0.7648500800132751
+      ]
+    }
+  ],
+  "execution_ms": 69.97830000000249
+}
