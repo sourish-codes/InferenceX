@@ -16,4 +16,5 @@
 
 - DirectML GPU MNIST execution verified on RTX 3050: 56 GPU kernel nodes, zero CPU fallback, 100% class agreement across 64 held-out examples. CUDA Torch remains unverified.
 - Official checksum-verified MobileNetV3 Small and ResNet-18 CPU classification and SSDLite320 detection smoke tests passed; see tracked JSON reports for measured example predictions.
-- Full current suite: 23 passed, 1 CUDA-only skip (including ResNet-18 and DirectML). DistilBERT still awaits final weight transfer and local verification.
+- Official pinned DistilBERT SST-2 artifact and vocabulary verified by SHA-256; both illustrative positive and negative sentences correctly classified in isolated engine and live HTTP API. Report: benchmarks/windows-sentiment-smoke.json. Not dataset accuracy.
+- Final full suite: 23 passed, 1 CUDA-only skip (all five approved model families exercised and strict DirectML parity). React/TypeScript Vite production build passed. Prior Docker smoke remains CPU-baseline evidence; no CUDA Docker claim.

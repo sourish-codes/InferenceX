@@ -1,0 +1,97 @@
+{
+  "model": "DistilBERT SST2 FP32 CPU",
+  "scope": "Two illustrative example sentences; not dataset accuracy",
+  "results": [
+    {
+      "input": "This film was absolutely wonderful.",
+      "expected": "POSITIVE",
+      "prediction": {
+        "class": 1,
+        "label": "POSITIVE",
+        "confidence": 0.9998780488967896,
+        "top_k": [
+          {
+            "class": 1,
+            "label": "POSITIVE",
+            "confidence": 0.9998780488967896
+          },
+          {
+            "class": 0,
+            "label": "NEGATIVE",
+            "confidence": 0.00012188205437269062
+          }
+        ]
+      },
+      "execution_ms": 132.29879999926197
+    },
+    {
+      "input": "I hated this terrible movie.",
+      "expected": "NEGATIVE",
+      "prediction": {
+        "class": 0,
+        "label": "NEGATIVE",
+        "confidence": 0.9997367262840271,
+        "top_k": [
+          {
+            "class": 0,
+            "label": "NEGATIVE",
+            "confidence": 0.9997367262840271
+          },
+          {
+            "class": 1,
+            "label": "POSITIVE",
+            "confidence": 0.00026325989165343344
+          }
+        ]
+      },
+      "execution_ms": 115.31729999842355
+    }
+  ],
+  "live_http_verified": true,
+  "live_http_results": [
+    {
+      "text": "This film was absolutely wonderful.",
+      "expected": "POSITIVE",
+      "prediction": {
+        "class": 1,
+        "label": "POSITIVE",
+        "confidence": 0.9998780488967896,
+        "top_k": [
+          {
+            "class": 1,
+            "label": "POSITIVE",
+            "confidence": 0.9998780488967896
+          },
+          {
+            "class": 0,
+            "label": "NEGATIVE",
+            "confidence": 0.00012188205437269062
+          }
+        ]
+      },
+      "execution_ms": 202.16249999975844
+    },
+    {
+      "text": "I hated this terrible movie.",
+      "expected": "NEGATIVE",
+      "prediction": {
+        "class": 0,
+        "label": "NEGATIVE",
+        "confidence": 0.9997367262840271,
+        "top_k": [
+          {
+            "class": 0,
+            "label": "NEGATIVE",
+            "confidence": 0.9997367262840271
+          },
+          {
+            "class": 1,
+            "label": "POSITIVE",
+            "confidence": 0.00026325989165343344
+          }
+        ]
+      },
+      "execution_ms": 172.06119999900693
+    }
+  ]
+}
