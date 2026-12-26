@@ -34,5 +34,8 @@
       }
     ]
   },
-  "execution_ms": 50.779099999999744
+  "execution_ms": 50.779099999999744,
+  "live_http_verified": true,
+  "live_http_prediction": "Pembroke",
+  "live_http_execution_ms": 47.69210000085877
 }
