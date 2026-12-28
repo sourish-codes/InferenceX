@@ -1,0 +1,252 @@
+{
+  "scope": "Live loopback HTTP, isolated runtime state; execution smoke, not accuracy benchmark",
+  "health": {
+    "status": "ok",
+    "version": "0.1.0",
+    "cuda_available": true,
+    "directml_available": false
+  },
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "driver": "591.66"
+  },
+  "image_fixture": {
+    "description": "Official TorchVision dog sample resized, JPEG quality 70",
+    "jpeg_sha256": "97339217ba1c0f568fb479d2d858a2b23b7a07df3ce5d3452f02e6b6ccc7a630",
+    "size": [
+      320,
+      320
+    ]
+  },
+  "results": [
+    {
+      "model_id": "digit-cnn",
+      "version": "torch-fp32-cuda",
+      "status": "pass",
+      "outputs": [
+        {
+          "model_id": "digit-cnn",
+          "model_version": "torch-fp32-cuda",
+          "device": "cuda:0",
+          "task": "mnist",
+          "output": {
+            "class": 7,
+            "confidence": 0.9999538660049438,
+            "probabilities": [
+              6.348894743268829e-09,
+              2.0025305857984677e-08,
+              3.30242546624504e-05,
+              1.1952269233006518e-05,
+              1.2393068515859085e-10,
+              1.732916743435453e-08,
+              4.1796595481521925e-13,
+              0.9999538660049438,
+              4.0981952054153226e-08,
+              1.031428951137059e-06
+            ]
+          },
+          "execution_ms": 10.448600000017905,
+          "total_ms": 27.261600000201724,
+          "batch_size": 1
+        }
+      ]
+    },
+    {
+      "model_id": "mobilenet-v3",
+      "version": "mobilenet-v3-fp32-cuda",
+      "status": "pass",
+      "outputs": [
+        {
+          "model_id": "mobilenet-v3",
+          "model_version": "mobilenet-v3-fp32-cuda",
+          "device": "cuda:0",
+          "task": "image-classification",
+          "output": {
+            "class": 263,
+            "label": "Pembroke",
+            "confidence": 0.6762703061103821,
+            "top_k": [
+              {
+                "class": 263,
+                "label": "Pembroke",
+                "confidence": 0.6762703061103821
+              },
+              {
+                "class": 273,
+                "label": "dingo",
+                "confidence": 0.1843046098947525
+              },
+              {
+                "class": 264,
+                "label": "Cardigan",
+                "confidence": 0.03739386424422264
+              },
+              {
+                "class": 259,
+                "label": "Pomeranian",
+                "confidence": 0.035238638520240784
+              },
+              {
+                "class": 248,
+                "label": "Eskimo dog",
+                "confidence": 0.01423388347029686
+              }
+            ]
+          },
+          "execution_ms": 1181.0463000001619,
+          "total_ms": 1203.79580000008,
+          "batch_size": 1
+        }
+      ]
+    },
+    {
+      "model_id": "resnet18",
+      "version": "resnet18-fp32-cuda",
+      "status": "pass",
+      "outputs": [
+        {
+          "model_id": "resnet18",
+          "model_version": "resnet18-fp32-cuda",
+          "device": "cuda:0",
+          "task": "image-classification",
+          "output": {
+            "class": 273,
+            "label": "dingo",
+            "confidence": 0.44501960277557373,
+            "top_k": [
+              {
+                "class": 273,
+                "label": "dingo",
+                "confidence": 0.44501960277557373
+              },
+              {
+                "class": 263,
+                "label": "Pembroke",
+                "confidence": 0.348350465297699
+              },
+              {
+                "class": 264,
+                "label": "Cardigan",
+                "confidence": 0.12208326160907745
+              },
+              {
+                "class": 248,
+                "label": "Eskimo dog",
+                "confidence": 0.012423857115209103
+              },
+              {
+                "class": 227,
+                "label": "kelpie",
+                "confidence": 0.011571344919502735
+              }
+            ]
+          },
+          "execution_ms": 26.669299999412033,
+          "total_ms": 34.0050999984669,
+          "batch_size": 1
+        }
+      ]
+    },
+    {
+      "model_id": "ssdlite320",
+      "version": "ssdlite320-fp32-cuda",
+      "status": "pass",
+      "outputs": [
+        {
+          "model_id": "ssdlite320",
+          "model_version": "ssdlite320-fp32-cuda",
+          "device": "cuda:0",
+          "task": "object-detection",
+          "output": {
+            "detections": [
+              {
+                "label": "dog",
+                "class": 18,
+                "confidence": 0.9621559977531433,
+                "box": [
+                  0.4381822645664215,
+                  0.325558066368103,
+                  0.8252161145210266,
+                  0.7642305493354797
+                ]
+              }
+            ],
+            "coordinate_space": "normalized resized frame",
+            "threshold": 0.35
+          },
+          "execution_ms": 99.92109999984677,
+          "total_ms": 106.82459999952698,
+          "batch_size": 1
+        }
+      ]
+    },
+    {
+      "model_id": "distilbert-sst2",
+      "version": "distilbert-sst2-fp32-cuda",
+      "status": "pass",
+      "outputs": [
+        {
+          "model_id": "distilbert-sst2",
+          "model_version": "distilbert-sst2-fp32-cuda",
+          "device": "cuda:0",
+          "task": "sentiment",
+          "output": {
+            "class": 1,
+            "label": "POSITIVE",
+            "confidence": 0.9998769760131836,
+            "top_k": [
+              {
+                "class": 1,
+                "label": "POSITIVE",
+                "confidence": 0.9998769760131836
+              },
+              {
+                "class": 0,
+                "label": "NEGATIVE",
+                "confidence": 0.00012295717897359282
+              }
+            ]
+          },
+          "execution_ms": 28.548899999805144,
+          "total_ms": 38.08509999907983,
+          "batch_size": 1
+        },
+        {
+          "model_id": "distilbert-sst2",
+          "model_version": "distilbert-sst2-fp32-cuda",
+          "device": "cuda:0",
+          "task": "sentiment",
+          "output": {
+            "class": 0,
+            "label": "NEGATIVE",
+            "confidence": 0.9997367262840271,
+            "top_k": [
+              {
+                "class": 0,
+                "label": "NEGATIVE",
+                "confidence": 0.9997367262840271
+              },
+              {
+                "class": 1,
+                "label": "POSITIVE",
+                "confidence": 0.0002632596588227898
+              }
+            ]
+          },
+          "execution_ms": 28.091800000765943,
+          "total_ms": 44.12109999975655,
+          "batch_size": 1
+        }
+      ]
+    }
+  ],
+  "workspace": {
+    "model_version": "torch-fp32-cuda",
+    "device": "cuda:0",
+    "prediction": 7,
+    "expected": 7,
+    "page_errors": 0
+  }
+}

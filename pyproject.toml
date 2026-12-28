@@ -1,6 +1,6 @@
 [project]
 name = "inferencex"
-version = "0.1.0"
+version = "1.0.0"
 description = "CPU-first version-aware AI inference serving engine"
 requires-python = ">=3.14,<3.15"
 authors = [{name = "Sourish Saha"}]

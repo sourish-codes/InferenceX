@@ -1,0 +1,387 @@
+{
+  "scope": "Short direct-engine trials, excludes HTTP. Raw samples remain local; only numerical evidence and hashes are exported.",
+  "trials": [
+    {
+      "model_id": "digit-cnn",
+      "version": "torch-fp32",
+      "device": "cpu",
+      "runtime": "pytorch",
+      "precision": "FP32",
+      "model_sha256": "342a4ccb0b4874c03484ad4af152b27198a5d6f096aa9a035c1f1b1b2a995612",
+      "model_bytes": 427305,
+      "wall_seconds": 3.017330900000161,
+      "success": 6736,
+      "failed": 0,
+      "throughput": 2232.4366213860208,
+      "raw_samples": 6736,
+      "repeat": 1,
+      "source_sha256": "7f4a45808a8f8b2a9942a8dcc4732ed97b294d2cd13885ac27ac75b4fed267cc",
+      "config": {
+        "concurrency": 10,
+        "max_batch": 8,
+        "max_wait_ms": 5,
+        "warmup_seconds": 1,
+        "duration_seconds": 3.0,
+        "workers": 1,
+        "seed": "fixed first 256 MNIST held-out inputs"
+      },
+      "client_ms": {
+        "p50": 3.811200000200188,
+        "p90": 6.6104499992434285,
+        "p95": 6.976350000059028,
+        "p99": 9.229029999278278,
+        "mean": 4.456077241704651,
+        "min": 2.5011999987327727,
+        "max": 25.327999999717576
+      },
+      "queue_ms": {
+        "p50": 0.5237999994278653,
+        "p90": 3.6854499994660728,
+        "p95": 3.9302249997490435,
+        "p99": 4.431019999537959,
+        "mean": 1.2820591597163093,
+        "min": 0.1269999993382953,
+        "max": 16.598599999269936
+      },
+      "execution_ms": {
+        "p50": 2.5069999992410885,
+        "p90": 2.9733000010310207,
+        "p95": 3.1412999996973667,
+        "p99": 4.258699998899829,
+        "mean": 2.5897129453677263,
+        "min": 1.5972999990481185,
+        "max": 12.460899999496178
+      },
+      "actual_batch_size": {
+        "p50": 8.0,
+        "p90": 8.0,
+        "p95": 8.0,
+        "p99": 8.0,
+        "mean": 7.985748218527316,
+        "min": 2,
+        "max": 8
+      }
+    },
+    {
+      "model_id": "digit-cnn",
+      "version": "torch-fp32-cuda",
+      "device": "cuda:0",
+      "runtime": "pytorch",
+      "precision": "FP32",
+      "model_sha256": "342a4ccb0b4874c03484ad4af152b27198a5d6f096aa9a035c1f1b1b2a995612",
+      "model_bytes": 427305,
+      "wall_seconds": 3.0135293999992427,
+      "success": 12186,
+      "failed": 0,
+      "throughput": 4043.7634356588865,
+      "raw_samples": 12186,
+      "repeat": 1,
+      "source_sha256": "3e9de3cec0a7592231e59e74d60f9dd9d0e352ccd9ede0abf39a6f98dc67d7ff",
+      "config": {
+        "concurrency": 10,
+        "max_batch": 8,
+        "max_wait_ms": 5,
+        "warmup_seconds": 1,
+        "duration_seconds": 3.0,
+        "workers": 1,
+        "seed": "fixed first 256 MNIST held-out inputs"
+      },
+      "client_ms": {
+        "p50": 2.1963499993944424,
+        "p90": 3.752850000637409,
+        "p95": 4.1766250001273875,
+        "p99": 5.043790000036095,
+        "mean": 2.461690489084912,
+        "min": 1.3474000006681308,
+        "max": 14.780100000280072
+      },
+      "queue_ms": {
+        "p50": 0.31695000052422984,
+        "p90": 2.0801000000574277,
+        "p95": 2.3671750004723435,
+        "p99": 2.9449599993313313,
+        "mean": 0.7215701707030916,
+        "min": 0.11890000132552814,
+        "max": 13.059900000371272
+      },
+      "execution_ms": {
+        "p50": 1.3266000005387468,
+        "p90": 1.8870000003516907,
+        "p95": 2.081700000417186,
+        "p99": 2.684400000362075,
+        "mean": 1.3805200557833819,
+        "min": 0.7958000005601207,
+        "max": 3.774900000280468
+      },
+      "actual_batch_size": {
+        "p50": 8.0,
+        "p90": 8.0,
+        "p95": 8.0,
+        "p99": 8.0,
+        "mean": 7.999015263417036,
+        "min": 2,
+        "max": 8
+      }
+    },
+    {
+      "model_id": "digit-cnn",
+      "version": "torch-fp32",
+      "device": "cpu",
+      "runtime": "pytorch",
+      "precision": "FP32",
+      "model_sha256": "342a4ccb0b4874c03484ad4af152b27198a5d6f096aa9a035c1f1b1b2a995612",
+      "model_bytes": 427305,
+      "wall_seconds": 3.006239700000151,
+      "success": 7130,
+      "failed": 0,
+      "throughput": 2371.7336977485998,
+      "raw_samples": 7130,
+      "repeat": 2,
+      "source_sha256": "5062cdbf2b569be74f7285fc4960926bd6d6883e32dcf30bed286dd6c9c9e9cd",
+      "config": {
+        "concurrency": 10,
+        "max_batch": 8,
+        "max_wait_ms": 5,
+        "warmup_seconds": 1,
+        "duration_seconds": 3.0,
+        "workers": 1,
+        "seed": "fixed first 256 MNIST held-out inputs"
+      },
+      "client_ms": {
+        "p50": 3.643900000497524,
+        "p90": 6.423730000460637,
+        "p95": 7.048314998792191,
+        "p99": 8.98855499974161,
+        "mean": 4.206443506318031,
+        "min": 1.6725000004953472,
+        "max": 155.73460000086925
+      },
+      "queue_ms": {
+        "p50": 0.455050000709889,
+        "p90": 3.492679999908433,
+        "p95": 3.9264499999262603,
+        "p99": 4.742148999594065,
+        "mean": 1.3141647966552459,
+        "min": 0.12229999992996454,
+        "max": 146.5621999996074
+      },
+      "execution_ms": {
+        "p50": 2.2736999999324325,
+        "p90": 2.991999999721884,
+        "p95": 3.210400000170921,
+        "p99": 4.425799999808078,
+        "mean": 2.3619301262179833,
+        "min": 1.1033000009774696,
+        "max": 146.67609999924025
+      },
+      "actual_batch_size": {
+        "p50": 8.0,
+        "p90": 8.0,
+        "p95": 8.0,
+        "p99": 8.0,
+        "mean": 7.984852734922861,
+        "min": 2,
+        "max": 8
+      }
+    },
+    {
+      "model_id": "digit-cnn",
+      "version": "torch-fp32-cuda",
+      "device": "cuda:0",
+      "runtime": "pytorch",
+      "precision": "FP32",
+      "model_sha256": "342a4ccb0b4874c03484ad4af152b27198a5d6f096aa9a035c1f1b1b2a995612",
+      "model_bytes": 427305,
+      "wall_seconds": 3.010623599999235,
+      "success": 11758,
+      "failed": 0,
+      "throughput": 3905.5031655245734,
+      "raw_samples": 11758,
+      "repeat": 2,
+      "source_sha256": "de937c9c670a726c265d7888c47708e59f53d3598f95d50b4e81c0e7df6bd6a0",
+      "config": {
+        "concurrency": 10,
+        "max_batch": 8,
+        "max_wait_ms": 5,
+        "warmup_seconds": 1,
+        "duration_seconds": 3.0,
+        "workers": 1,
+        "seed": "fixed first 256 MNIST held-out inputs"
+      },
+      "client_ms": {
+        "p50": 2.2734499998477986,
+        "p90": 3.8755600004151347,
+        "p95": 4.271835001145519,
+        "p99": 5.047677999955342,
+        "mean": 2.550992116008094,
+        "min": 1.4026999997440726,
+        "max": 11.993600001005689
+      },
+      "queue_ms": {
+        "p50": 0.3177999997205916,
+        "p90": 2.165820000118402,
+        "p95": 2.410215000509197,
+        "p99": 2.9436320001332215,
+        "mean": 0.7410472104282874,
+        "min": 0.12040000001434237,
+        "max": 9.674099999756436
+      },
+      "execution_ms": {
+        "p50": 1.430899999832036,
+        "p90": 1.9112999998469604,
+        "p95": 2.1147999996173894,
+        "p99": 2.5882000009005424,
+        "mean": 1.4461263820119947,
+        "min": 0.8228000006056391,
+        "max": 5.359999999200227
+      },
+      "actual_batch_size": {
+        "p50": 8.0,
+        "p90": 8.0,
+        "p95": 8.0,
+        "p99": 8.0,
+        "mean": 7.996938254805239,
+        "min": 2,
+        "max": 8
+      }
+    },
+    {
+      "model_id": "digit-cnn",
+      "version": "torch-fp32",
+      "device": "cpu",
+      "runtime": "pytorch",
+      "precision": "FP32",
+      "model_sha256": "342a4ccb0b4874c03484ad4af152b27198a5d6f096aa9a035c1f1b1b2a995612",
+      "model_bytes": 427305,
+      "wall_seconds": 3.0138041999998677,
+      "success": 10418,
+      "failed": 0,
+      "throughput": 3456.7607278536734,
+      "raw_samples": 10418,
+      "repeat": 3,
+      "source_sha256": "6d5a4ded9157212c3e2ff967f8f74e676bd28d1b05432f3b8a0307cbd57b5631",
+      "config": {
+        "concurrency": 10,
+        "max_batch": 8,
+        "max_wait_ms": 5,
+        "warmup_seconds": 1,
+        "duration_seconds": 3.0,
+        "workers": 1,
+        "seed": "fixed first 256 MNIST held-out inputs"
+      },
+      "client_ms": {
+        "p50": 2.5697500004753238,
+        "p90": 4.301239999222163,
+        "p95": 4.837474999840197,
+        "p99": 5.505937000652921,
+        "mean": 2.879386811287797,
+        "min": 1.6797000007500174,
+        "max": 15.638100001524435
+      },
+      "queue_ms": {
+        "p50": 0.3770000002987217,
+        "p90": 2.4374300000999938,
+        "p95": 2.728199999091884,
+        "p99": 3.2521670006099153,
+        "mean": 0.8457182952710458,
+        "min": 0.11940000149479602,
+        "max": 14.078300000619492
+      },
+      "execution_ms": {
+        "p50": 1.5432000000146218,
+        "p90": 2.098300001307507,
+        "p95": 2.2695999996358296,
+        "p99": 2.6717999990069075,
+        "mean": 1.6052047801872509,
+        "min": 1.097799999115523,
+        "max": 4.71329999891168
+      },
+      "actual_batch_size": {
+        "p50": 8.0,
+        "p90": 8.0,
+        "p95": 8.0,
+        "p99": 8.0,
+        "mean": 7.998848147437128,
+        "min": 2,
+        "max": 8
+      }
+    },
+    {
+      "model_id": "digit-cnn",
+      "version": "torch-fp32-cuda",
+      "device": "cuda:0",
+      "runtime": "pytorch",
+      "precision": "FP32",
+      "model_sha256": "342a4ccb0b4874c03484ad4af152b27198a5d6f096aa9a035c1f1b1b2a995612",
+      "model_bytes": 427305,
+      "wall_seconds": 3.0119797000006656,
+      "success": 10942,
+      "failed": 0,
+      "throughput": 3632.826609023156,
+      "raw_samples": 10942,
+      "repeat": 3,
+      "source_sha256": "1e6fcb316c1e8be019f1026999c91d413c5aa5c07dab24c74b3983b0f5728e7c",
+      "config": {
+        "concurrency": 10,
+        "max_batch": 8,
+        "max_wait_ms": 5,
+        "warmup_seconds": 1,
+        "duration_seconds": 3.0,
+        "workers": 1,
+        "seed": "fixed first 256 MNIST held-out inputs"
+      },
+      "client_ms": {
+        "p50": 2.466999999342079,
+        "p90": 4.2545999993308214,
+        "p95": 4.772334999688608,
+        "p99": 6.287097000113138,
+        "mean": 2.7421237982107556,
+        "min": 1.3682999997399747,
+        "max": 13.573800000813208
+      },
+      "queue_ms": {
+        "p50": 0.349899999491754,
+        "p90": 2.3384800004350836,
+        "p95": 2.7195750009923354,
+        "p99": 3.5302769999179873,
+        "mean": 0.8090632791060965,
+        "min": 0.12090000018361025,
+        "max": 8.437499998763087
+      },
+      "execution_ms": {
+        "p50": 1.4673999994556652,
+        "p90": 2.152099999875645,
+        "p95": 2.3485999990953133,
+        "p99": 3.116347000050164,
+        "mean": 1.526094388605553,
+        "min": 0.7796999998390675,
+        "max": 5.700400000932859
+      },
+      "actual_batch_size": {
+        "p50": 8.0,
+        "p90": 8.0,
+        "p95": 8.0,
+        "p99": 8.0,
+        "mean": 7.996709925059404,
+        "min": 2,
+        "max": 8
+      }
+    }
+  ],
+  "metrics": {
+    "cpu": {
+      "median_throughput": 2371.7336977485998,
+      "median_p95_ms": 6.976350000059028,
+      "success": 24284,
+      "failed": 0
+    },
+    "cuda:0": {
+      "median_throughput": 3905.5031655245734,
+      "median_p95_ms": 4.271835001145519,
+      "success": 34886,
+      "failed": 0
+    }
+  },
+  "cuda_over_cpu_throughput": 1.6466870497442125,
+  "cuda_p95_reduction_percent": 38.766905314249236
+}

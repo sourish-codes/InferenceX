@@ -18,13 +18,13 @@ A local-first inference engine with a CPU baseline and optional GPU/model pack b
 
 | Approved family | Input | Verified local device |
 |---|---|---|
-| Digit CNN | 784 normalized pixels | CPU (PyTorch/ONNX), GPU (ONNX DirectML FP32) |
-| ResNet-18 | Image | CPU |
-| MobileNetV3 Small | Image | CPU |
-| SSDLite320 | Image | CPU |
-| DistilBERT SST-2 | English text | CPU |
+| Digit CNN | 784 normalized pixels | CPU (PyTorch/ONNX), GPU (PyTorch CUDA / ONNX DirectML FP32) |
+| ResNet-18 | Image | CPU and CUDA |
+| MobileNetV3 Small | Image | CPU and CUDA |
+| SSDLite320 | Image | CPU and CUDA |
+| DistilBERT SST-2 | English text | CPU and CUDA |
 
-Optional CUDA versions are implemented but not verified on this laptop. The specific DirectML model is verified; this is not an assertion that all models run on GPU.
+All five approved CUDA model versions passed local HTTP execution on the RTX 3050; the digit CUDA version was also verified through the workspace. DirectML remains a separate verified digit route. Other hardware and arbitrary models are not implied.
 
 ## Architecture
 
@@ -129,7 +129,7 @@ The browser benchmark creates a fresh isolated registry/runtime and separate sch
 
 Dockerfile/Compose use a CPU runtime with a non-root container, local host-only port publication, read-only model/data mounts, metadata volume, healthcheck and graceful stop timeout. See [deployment](docs/deployment.md). GitHub Actions CI is configured and passing on the main branch. Local tests and type-check/build evidence are documented in [verification](docs/verification.md). The release audit found no known vulnerabilities in the audited base Python and npm dependencies; the optional image dependency has a documented upstream advisory with application-level input restrictions. See [SECURITY.md](SECURITY.md) and [release readiness](docs/release-readiness.md). Third-party model/data terms are separate from the MIT code license.
 
-**Limitations:** single-process engine, one scheduler worker, a fixed approved model catalog, no arbitrary model uploads, distributed workers, priority scheduling, adaptive/continuous batching or LLM KV cache. CPU digit inference, CPU image classification, object detection, English sentiment classification and DirectML GPU digit inference are verified. CUDA-specific execution remains unverified. No audited production isolation, multi-tenant auth or public deployment. Timeouts do not preempt already executing native calls. The local session grants admin on trusted localhost; no public exposure. Benchmarks were measured on one laptop, not production capacity. No simulated performance figures, paid APIs or model downloads at startup.
+**Limitations:** single-process engine, one scheduler worker, a fixed approved model catalog, no arbitrary model uploads, distributed workers, priority scheduling, adaptive/continuous batching or LLM KV cache. CPU digit inference, CPU image classification, object detection, English sentiment classification and DirectML GPU digit inference are verified. PyTorch CUDA execution is separately verified across the five approved model families; GPU Docker and CUDA CI are not claimed. No audited production isolation, multi-tenant auth or public deployment. Timeouts do not preempt already executing native calls. The local session grants admin on trusted localhost; no public exposure. Benchmarks were measured on one laptop, not production capacity. No simulated performance figures, paid APIs or model downloads at startup.
 
 HTTP smoke: 200/200 requests succeeded with 238.19 req/s and P95 70.84 ms (see benchmarks/windows-http-smoke.json). Initial CPU Docker non-root container readiness and real prediction verified. Historical core scheduler branch coverage 90%, registry 87%, runtime 92%; whole package 79% at the initial CPU milestone. Final optional-model regression and preparation tests are listed in [verification](docs/verification.md). Remote GitHub CI successfully passed on the main branch.
 
@@ -143,7 +143,7 @@ The CPU baseline remains the default dependency set. The optional model pack add
 
 ### Verified GPU route
 
-DirectML ONNX FP32 runs on the RTX 3050 with strict no-CPU-fallback configuration. GPU/CPU parity: 64 held-out digits, 100% class agreement and 56 profiled GPU nodes, zero CPU nodes. Three paired local direct-engine trials: CPU 5937.51 req/s (2.77 ms P95), DirectML 1620.29 req/s (9.40 ms P95). This small model is CPU-faster, not a GPU speedup claim. [Parity](benchmarks/windows-directml-parity.json) · [Device comparison](benchmarks/windows-device-comparison.json). Optional CUDA Torch remains unverified.
+DirectML ONNX FP32 runs on the RTX 3050 with strict no-CPU-fallback configuration. GPU/CPU parity: 64 held-out digits, 100% class agreement and 56 profiled GPU nodes, zero CPU nodes. Three paired local direct-engine trials: CPU 5937.51 req/s (2.77 ms P95), DirectML 1620.29 req/s (9.40 ms P95). This small model is CPU-faster, not a GPU speedup claim. [Parity](benchmarks/windows-directml-parity.json) · [Device comparison](benchmarks/windows-device-comparison.json). See the paired CUDA benchmark below; the CPU/DirectML comparison and CPU/CUDA comparison are separate experiments.
 
 ### Verified additional models
 
@@ -153,4 +153,17 @@ DirectML ONNX FP32 runs on the RTX 3050 with strict no-CPU-fallback configuratio
 
 - [DistilBERT SST-2](benchmarks/windows-sentiment-smoke.json): positive and negative example sentences both correctly classified via the live local CPU API (99.988% and 99.974% model confidence, respectively).
 
-These are illustrative CPU smoke tests, not dataset-level accuracy or speed comparisons. All five approved model families were verified through the live API. Latest regression: 26 passed, one CUDA-only skip; frontend production build passed. A clean-source CPU rehearsal and a fresh non-root Docker smoke also passed. See [release readiness](docs/release-readiness.md).
+These are illustrative CPU smoke tests, not dataset-level accuracy or speed comparisons. All five approved model families were verified through the live API. CPU/DirectML regression: 26 passed, one CUDA-only skip (rechecked 28 Dec). CUDA regression: 26 passed, one DirectML-only skip; frontend production build passed. A clean-source CPU rehearsal and a fresh non-root Docker smoke also passed. See [release readiness](docs/release-readiness.md).
+
+### Verified NVIDIA CUDA (28 Dec 2026)
+
+RTX 3050 6 GB Laptop GPU, driver 591.66, PyTorch 2.14.1+cu130, CUDA runtime 13.0, Python 3.14; separate `.venv-gpu` environment. The three paired 3-second PyTorch digit-CNN trials used the same FP32 artifact, fixed first 256 held-out MNIST inputs, 1-second warmup, 10 clients, batch cap 8, 5 ms flush, two Torch CPU threads, and one scheduler worker.
+
+| Metric | PyTorch CPU | PyTorch CUDA |
+|---|---:|---:|
+| Median throughput | 2,371.73 req/s | 3,905.50 req/s |
+| Median client P95 | 6.98 ms | 4.27 ms |
+| Successful requests | 24,284 | 34,886 |
+| Failed requests | 0 | 0 |
+
+CUDA measured 1.65x median throughput and 38.8% lower median P95 on this particular direct-engine workload. This excludes HTTP and is not a universal GPU-speedup or production-capacity claim. [Six sanitized trials](benchmarks/windows-cuda-paired.json), [live CUDA API and workspace evidence](benchmarks/windows-cuda-http-smoke.json), [reproduction and setup](docs/multi-model.md). The full six original reports remain local; their hashes, configuration and aggregate metrics are in the public summary.
